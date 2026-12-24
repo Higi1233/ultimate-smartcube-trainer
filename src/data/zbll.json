@@ -1,0 +1,3076 @@
+[
+  {
+    "id": "zbll-as-1",
+    "name": "ZBLL AS #1",
+    "group": "AS",
+    "alg": "U R U2 R2 U' R' U R U' R' U' R2 U R",
+    "alt": "U' R U2 R2 U' R' U R U' R' U' R2 U R"
+  },
+  {
+    "id": "zbll-as-2",
+    "name": "ZBLL AS #2",
+    "group": "AS",
+    "alg": "R' U' R U' R' U2 R",
+    "alt": "U2 R' U' R U' R' U2 R"
+  },
+  {
+    "id": "zbll-as-3",
+    "name": "ZBLL AS #3",
+    "group": "AS",
+    "alg": "U R U2 R' U' R U' R'",
+    "alt": "U' R U2 R' U' R U' R'"
+  },
+  {
+    "id": "zbll-as-4",
+    "name": "ZBLL AS #4",
+    "group": "AS",
+    "alg": "R' U' R2 U R2 U R2 U2 R2 U2 R",
+    "alt": "U2 R' U' R2 U R2 U R2 U2 R2 U2 R"
+  },
+  {
+    "id": "zbll-as-5",
+    "name": "ZBLL AS #5",
+    "group": "AS",
+    "alg": "R U R' U R' U' R2 U' R2 U2 R",
+    "alt": "U2 R U R' U R' U' R2 U' R2 U2 R"
+  },
+  {
+    "id": "zbll-as-6",
+    "name": "ZBLL AS #6",
+    "group": "AS",
+    "alg": "U R' U' R U R U2 R' U' R' U R U' R U' R'",
+    "alt": "U' R' U' R U R U2 R' U' R' U R U' R U' R'"
+  },
+  {
+    "id": "zbll-as-7",
+    "name": "ZBLL AS #7",
+    "group": "AS",
+    "alg": "U R U R' U' R' U' R U R U' R' U' R' U R",
+    "alt": "U' R U R' U' R' U' R U R U' R' U' R' U R"
+  },
+  {
+    "id": "zbll-as-8",
+    "name": "ZBLL AS #8",
+    "group": "AS",
+    "alg": "U2 R' U' R U' R2 U' R' U' R' U R U R U' R",
+    "alt": "U R U R' U R' U' R U R' U' R2 U' R2 U R U' R' U R"
+  },
+  {
+    "id": "zbll-as-9",
+    "name": "ZBLL AS #9",
+    "group": "AS",
+    "alg": "R U R' U R' U' R U' R' U2 R U R U' R'",
+    "alt": "R' U' R U' R' U' R' U' R' U' R' U R U R2"
+  },
+  {
+    "id": "zbll-as-10",
+    "name": "ZBLL AS #10",
+    "group": "AS",
+    "alg": "U2 R U R' U R U2 R' U' R U2 R2 U' R2 U' R2 U2 R",
+    "alt": "U R U R' U' R U R2 U' R2 U' R' U R U' R' U R' U R"
+  },
+  {
+    "id": "zbll-as-11",
+    "name": "ZBLL AS #11",
+    "group": "AS",
+    "alg": "U' R' U' R U R U2 R' U' R U' R' U R' U R",
+    "alt": "U2 R U R' U R' U' R' U R U' R' U' R' U' R' U2 R"
+  },
+  {
+    "id": "zbll-as-12",
+    "name": "ZBLL AS #12",
+    "group": "AS",
+    "alg": "U' R U2 R2 U' R2 U' R' F U' R' U' R U F'"
+  },
+  {
+    "id": "zbll-as-13",
+    "name": "ZBLL AS #13",
+    "group": "AS",
+    "alg": "U' R D R' U R D' R' U2 R' U' R U2 R' U' R"
+  },
+  {
+    "id": "zbll-as-14",
+    "name": "ZBLL AS #14",
+    "group": "AS",
+    "alg": "U' R U2 R' U' R U R' L' U R U' L U2 R'"
+  },
+  {
+    "id": "zbll-as-15",
+    "name": "ZBLL AS #15",
+    "group": "AS",
+    "alg": "R U' R' U2 R U' R' U2 R' D' R U R' D R"
+  },
+  {
+    "id": "zbll-as-16",
+    "name": "ZBLL AS #16",
+    "group": "AS",
+    "alg": "U' F U' R' U R U F' R' U R U' R' U2 R",
+    "alt": "U R' U2 L U' R U L' R' U R U' R' U2 R"
+  },
+  {
+    "id": "zbll-as-17",
+    "name": "ZBLL AS #17",
+    "group": "AS",
+    "alg": "U R U R' U L' U2 R U2 R' U2 R L U2 R'",
+    "alt": "U R U R' U L' U2 R U2 L U2 L' R' U2 L"
+  },
+  {
+    "id": "zbll-as-18",
+    "name": "ZBLL AS #18",
+    "group": "AS",
+    "alg": "R U R' F' R U2 R' U' R U' R' F R U' R'",
+    "alt": "U2 R U R' F' R U2 R' U' R U' R' F R U' R'"
+  },
+  {
+    "id": "zbll-as-19",
+    "name": "ZBLL AS #19",
+    "group": "AS",
+    "alg": "R U R' U' R' U' F U R2 U' R' U R U' R' F'",
+    "alt": "U2 R U L' U R U' L U' R U' R U R' U2 R2"
+  },
+  {
+    "id": "zbll-as-20",
+    "name": "ZBLL AS #20",
+    "group": "AS",
+    "alg": "U R' U R2 U2 D R' U' R U' D' R2 U' R",
+    "alt": "U L R U2 R' U' L' U2 R' U L U' R2 U R' U L'"
+  },
+  {
+    "id": "zbll-as-21",
+    "name": "ZBLL AS #21",
+    "group": "AS",
+    "alg": "U' F R U R' U' R U R' F R' F' R U' F'",
+    "alt": "R' U R U R' U r U' R' U R U r' R' F R F' U R"
+  },
+  {
+    "id": "zbll-as-22",
+    "name": "ZBLL AS #22",
+    "group": "AS",
+    "alg": "U2 R' U' R2 U' L U2 R' U R U2 R2 L' U2 R",
+    "alt": "z D' R' D R U R' D' R U' R U R' D R U' z'"
+  },
+  {
+    "id": "zbll-as-23",
+    "name": "ZBLL AS #23",
+    "group": "AS",
+    "alg": "R U2 R' U' R U r' F r U2 R' U' r' F2 r",
+    "alt": "R U2 R' U' R U L' U L U2 R' U' L' U2 L"
+  },
+  {
+    "id": "zbll-as-24",
+    "name": "ZBLL AS #24",
+    "group": "AS",
+    "alg": "R' U L U' R U L'",
+    "alt": "L' U R U' L U R'"
+  },
+  {
+    "id": "zbll-as-25",
+    "name": "ZBLL AS #25",
+    "group": "AS",
+    "alg": "U' R U2 R' U' R U R D R' U2 R D' R2"
+  },
+  {
+    "id": "zbll-as-26",
+    "name": "ZBLL AS #26",
+    "group": "AS",
+    "alg": "U R D' U R U' R' U2 D R2 U' R U R",
+    "alt": "U' L U D' L U' L' U2 D L2 U' L U L"
+  },
+  {
+    "id": "zbll-as-27",
+    "name": "ZBLL AS #27",
+    "group": "AS",
+    "alg": "U' R U R U' R2 D U2 R' U' R U D' R",
+    "alt": "U R U2 R' U' R U2 R F2 R' U R' U' R2 F2 R2"
+  },
+  {
+    "id": "zbll-as-28",
+    "name": "ZBLL AS #28",
+    "group": "AS",
+    "alg": "R2 D' R U2 R' D R U R U' R' U2 R",
+    "alt": "U2 L' U' L U F R U2 R' U' x U2 L U r'"
+  },
+  {
+    "id": "zbll-as-29",
+    "name": "ZBLL AS #29",
+    "group": "AS",
+    "alg": "D R' U' R U' R' U R U D' R2 U R' U R U' R U' R2",
+    "alt": "U' L U2 L2 U' L' D L' U' L D' L2 U L' U L"
+  },
+  {
+    "id": "zbll-as-30",
+    "name": "ZBLL AS #30",
+    "group": "AS",
+    "alg": "U R2 U' R' U R2 U R' U' R D' R U' R' D",
+    "alt": "R' U' R U' R' U' R U R' U' R' D' R U R' D R U2 R"
+  },
+  {
+    "id": "zbll-as-31",
+    "name": "ZBLL AS #31",
+    "group": "AS",
+    "alg": "U R U2 R' U' R U R D R' U R D' R' U' R' U R U R'",
+    "alt": "U2 R U R' U R U L' U R' U L U L' U L"
+  },
+  {
+    "id": "zbll-as-32",
+    "name": "ZBLL AS #32",
+    "group": "AS",
+    "alg": "U R U2 R D R2 U' R U' R' U2 R2 D' R2",
+    "alt": "U2 F U R U' R' U R U' R2 F' R U2 R U2 R'"
+  },
+  {
+    "id": "zbll-as-33",
+    "name": "ZBLL AS #33",
+    "group": "AS",
+    "alg": "U2 F R U' R' U R U R2 F' R U R U R' U' R U' R'",
+    "alt": "U2 R' U' R F2 R' U R2 U2 R' U R U R' F2"
+  },
+  {
+    "id": "zbll-as-34",
+    "name": "ZBLL AS #34",
+    "group": "AS",
+    "alg": "U2 R' U2 R' F' R U R U' R' F U2 R"
+  },
+  {
+    "id": "zbll-as-35",
+    "name": "ZBLL AS #35",
+    "group": "AS",
+    "alg": "U2 L' U R U' L R U R U R U' R' U' R2"
+  },
+  {
+    "id": "zbll-as-36",
+    "name": "ZBLL AS #36",
+    "group": "AS",
+    "alg": "R D' R2 D R2 U' R2 D' R2 D R2 U R",
+    "alt": "U' R U R2 D R2 D' R2 U' R2 D R2 D' R"
+  },
+  {
+    "id": "zbll-as-37",
+    "name": "ZBLL AS #37",
+    "group": "AS",
+    "alg": "U R' U' R U' R' U R' D' R U R' D R2"
+  },
+  {
+    "id": "zbll-as-38",
+    "name": "ZBLL AS #38",
+    "group": "AS",
+    "alg": "R' U' R U R2 U L U' R2 U L' U R' U2 R",
+    "alt": "l U' R' D R2 U l' U R' U' R U R' U' F'"
+  },
+  {
+    "id": "zbll-as-39",
+    "name": "ZBLL AS #39",
+    "group": "AS",
+    "alg": "U' R' D' R U2 R' D R2 U' R' U2 R U R' U R U R'"
+  },
+  {
+    "id": "zbll-as-40",
+    "name": "ZBLL AS #40",
+    "group": "AS",
+    "alg": "R2 D R' U R D' R' U R' U' R U' R'",
+    "alt": "U2 R2 D R' U R D' R' U R' U' R U' R'"
+  },
+  {
+    "id": "zbll-as-41",
+    "name": "ZBLL AS #41",
+    "group": "AS",
+    "alg": "U R U2 R' L' U2 R U' R' U2 L R U2 R'",
+    "alt": "R' U L U' R2 z' R2 U' L U R2 U' D' z"
+  },
+  {
+    "id": "zbll-as-42",
+    "name": "ZBLL AS #42",
+    "group": "AS",
+    "alg": "U' R U R' U' R' U' R U R U' R' U' R2 D' R U' R' D R U2 R",
+    "alt": "U R' F R' F' R' U2 R' U2 R2 U2 R U2 F R2 F'"
+  },
+  {
+    "id": "zbll-as-43",
+    "name": "ZBLL AS #43",
+    "group": "AS",
+    "alg": "U' R U2 R' U' R2 D R' U2 R D' R' U' R' U R U R'",
+    "alt": "U R U R' U L' U2 R U L U2 R' U L' U L"
+  },
+  {
+    "id": "zbll-as-44",
+    "name": "ZBLL AS #44",
+    "group": "AS",
+    "alg": "U R U2 R' U R' D' R U' R' D R U' R U' R'",
+    "alt": "U R' U L U' R U' R' L' U L U' R U2 L'"
+  },
+  {
+    "id": "zbll-as-45",
+    "name": "ZBLL AS #45",
+    "group": "AS",
+    "alg": "U' R2 D R' U2 R D' R' U' R' U R U' R' U R U2 R'"
+  },
+  {
+    "id": "zbll-as-46",
+    "name": "ZBLL AS #46",
+    "group": "AS",
+    "alg": "U2 R' U' R U' R D R' U' R D' R' U R' U2 R",
+    "alt": "U R U R' U2 L' U2 R U2 L U L' R' U2 L"
+  },
+  {
+    "id": "zbll-as-47",
+    "name": "ZBLL AS #47",
+    "group": "AS",
+    "alg": "U2 R' U2 F' R U R' U' R' F R2 U R' U R",
+    "alt": "R U2 R2 F2 U' R2 U' R2 U F2 U R"
+  },
+  {
+    "id": "zbll-as-48",
+    "name": "ZBLL AS #48",
+    "group": "AS",
+    "alg": "U' R U2 R2 D' R U2 R' D R2 U' R' U R U' R'"
+  },
+  {
+    "id": "zbll-as-49",
+    "name": "ZBLL AS #49",
+    "group": "AS",
+    "alg": "U' R D R' U' R D' R2 U' R U2 R' U' R"
+  },
+  {
+    "id": "zbll-as-50",
+    "name": "ZBLL AS #50",
+    "group": "AS",
+    "alg": "R D' R U' R' D U' R' U R U R2 U' R' U R",
+    "alt": "R' U' R U' R' U2 L' U2 L U L' U2 R U' L"
+  },
+  {
+    "id": "zbll-as-51",
+    "name": "ZBLL AS #51",
+    "group": "AS",
+    "alg": "R U R' F' R U R' U' R' F R2 U R' U' R U' R'",
+    "alt": "L R U2 R' U' R U2 L' U' R' U' R U' R'"
+  },
+  {
+    "id": "zbll-as-52",
+    "name": "ZBLL AS #52",
+    "group": "AS",
+    "alg": "U2 R2 D r' U2 r D' R2 U' R U' R'"
+  },
+  {
+    "id": "zbll-as-53",
+    "name": "ZBLL AS #53",
+    "group": "AS",
+    "alg": "R U2 R' U' R U' R D R' U2 R D' R' U2 R'",
+    "alt": "R U2 R' U R U L U' R' U L' U R U' R'"
+  },
+  {
+    "id": "zbll-as-54",
+    "name": "ZBLL AS #54",
+    "group": "AS",
+    "alg": "L R' U' R U L' U2 R' U2 R",
+    "alt": "x' M' U' R U L' U2 R' U2 R"
+  },
+  {
+    "id": "zbll-as-55",
+    "name": "ZBLL AS #55",
+    "group": "AS",
+    "alg": "U2 R2 D R' U2 R D' R2 U' R U' R'"
+  },
+  {
+    "id": "zbll-as-56",
+    "name": "ZBLL AS #56",
+    "group": "AS",
+    "alg": "R U R' F' R U2 R' U2 R' F R2 U' R'"
+  },
+  {
+    "id": "zbll-as-57",
+    "name": "ZBLL AS #57",
+    "group": "AS",
+    "alg": "U R U R' U2 R U R' U' F' R U2 R' U' R U' R' F",
+    "alt": "U R U R' U R' U' R' D R' U' R D' R U2 R"
+  },
+  {
+    "id": "zbll-as-58",
+    "name": "ZBLL AS #58",
+    "group": "AS",
+    "alg": "R2 D' R U' R' D F R U R U' R' F' R",
+    "alt": "U L' U R U' L U2 R' U' L' U R U' L R'"
+  },
+  {
+    "id": "zbll-as-59",
+    "name": "ZBLL AS #59",
+    "group": "AS",
+    "alg": "U' R U2 R' U' F' R U R' U' R' F R2 U' R'",
+    "alt": "U R U2 R' U' F' R U R' U' R' F R2 U' R'"
+  },
+  {
+    "id": "zbll-as-60",
+    "name": "ZBLL AS #60",
+    "group": "AS",
+    "alg": "U' R' U2 R' D' R U R' D R2 U' R' U2 R",
+    "alt": "R' U' R U' R' U' L' U2 R U' R' U2 R L"
+  },
+  {
+    "id": "zbll-as-61",
+    "name": "ZBLL AS #61",
+    "group": "AS",
+    "alg": "U2 R' U' R U' R2 D' r U2 r' D R2",
+    "alt": "R' U' R U' R2 D' L F2 L' D R2"
+  },
+  {
+    "id": "zbll-as-62",
+    "name": "ZBLL AS #62",
+    "group": "AS",
+    "alg": "R U' R' U2 R U' R2 D' R U' R' D R",
+    "alt": "U' L U' R' U L' U R2 U R2 U R2 U2 R'"
+  },
+  {
+    "id": "zbll-as-63",
+    "name": "ZBLL AS #63",
+    "group": "AS",
+    "alg": "U R U R' U' R2 U R U R' U' D R' U' R D' R",
+    "alt": "R U' L U2 R' U R U2 R' U2 L' U' L U' L'"
+  },
+  {
+    "id": "zbll-as-64",
+    "name": "ZBLL AS #64",
+    "group": "AS",
+    "alg": "U2 R' U' R U' R2 D' R U2 R' D R2"
+  },
+  {
+    "id": "zbll-as-65",
+    "name": "ZBLL AS #65",
+    "group": "AS",
+    "alg": "U2 R U2 R' U2 L' U R U' R' L",
+    "alt": "U2 R U2 R' U2 L' U R U' M' x'"
+  },
+  {
+    "id": "zbll-as-66",
+    "name": "ZBLL AS #66",
+    "group": "AS",
+    "alg": "R' U2 R' D' R U2 R' D R U' R U' R' U2 R"
+  },
+  {
+    "id": "zbll-as-67",
+    "name": "ZBLL AS #67",
+    "group": "AS",
+    "alg": "R' U' R U R' F R U R' U' R' F' R2",
+    "alt": "U L U2 L' U2 R' U L2 U' R U L' U' L'"
+  },
+  {
+    "id": "zbll-as-68",
+    "name": "ZBLL AS #68",
+    "group": "AS",
+    "alg": "U R U2 R D' R U' R' D R U R U' R U' R'"
+  },
+  {
+    "id": "zbll-as-69",
+    "name": "ZBLL AS #69",
+    "group": "AS",
+    "alg": "U R U R' U R' F U' R2 U' R2 U F' U R"
+  },
+  {
+    "id": "zbll-as-70",
+    "name": "ZBLL AS #70",
+    "group": "AS",
+    "alg": "U' R U R' U R' U' R2 U' R D' R U R' D R U R",
+    "alt": "R' L U' R U L' U' R' U2 L U' R U L'"
+  },
+  {
+    "id": "zbll-as-71",
+    "name": "ZBLL AS #71",
+    "group": "AS",
+    "alg": "U R U' R2 U' R U' R' U2 R' U2 R' U' R U' R2",
+    "alt": "U' R U' R2 U' R U' R' U2 R' U2 R' U' R U' R2"
+  },
+  {
+    "id": "zbll-as-72",
+    "name": "ZBLL AS #72",
+    "group": "AS",
+    "alg": "U' R' U' R U' R U R D R' U' R D' R U2 R",
+    "alt": "U' R' U' R U R U' R' U2 R L U' R2 U L' U2 R"
+  },
+  {
+    "id": "zbll-h-1",
+    "name": "ZBLL H #1",
+    "group": "H",
+    "alg": "R U R' U R U2 R' U' R' U2 R U R' U R",
+    "alt": "U R U R' U R U2 R' U' R' U2 R U R' U R"
+  },
+  {
+    "id": "zbll-h-2",
+    "name": "ZBLL H #2",
+    "group": "H",
+    "alg": "R U2 R' U' R U R' U' R U' R'",
+    "alt": "U' R U2 R' U' R U R' U' R U' R'"
+  },
+  {
+    "id": "zbll-h-3",
+    "name": "ZBLL H #3",
+    "group": "H",
+    "alg": "R U R' U R U' R' U R U2 R'",
+    "alt": "U' R U R' U R U' R' U R U2 R'"
+  },
+  {
+    "id": "zbll-h-4",
+    "name": "ZBLL H #4",
+    "group": "H",
+    "alg": "R U2 R' U' R U' R' U' R' U' R U' R' U2 R",
+    "alt": "U R U2 R' U' R U' R' U' R' U' R U' R' U2 R"
+  },
+  {
+    "id": "zbll-h-5",
+    "name": "ZBLL H #5",
+    "group": "H",
+    "alg": "R' U2 R U R' U R U R U R' U R U2 R'",
+    "alt": "U R' U2 R U R' U R U R U R' U R U2 R'"
+  },
+  {
+    "id": "zbll-h-6",
+    "name": "ZBLL H #6",
+    "group": "H",
+    "alg": "F R U R' U' R U R' U' F' U R' F' U' F U R",
+    "alt": "R' F' R U R' U' R' F D' R U2 R' D R U R U' R' U' R"
+  },
+  {
+    "id": "zbll-h-7",
+    "name": "ZBLL H #7",
+    "group": "H",
+    "alg": "R' U' R U' R' U2 R U R' U' R U R' F' R U R' U' R' F R2",
+    "alt": "R' U' F' U F R U' F U R U' R' U R U' R' F'"
+  },
+  {
+    "id": "zbll-h-8",
+    "name": "ZBLL H #8",
+    "group": "H",
+    "alg": "R' U2 R U R' U R U R' U' R U R' F' R U R' U' R' F R2",
+    "alt": "U L' U L U' L' U' L U R' U' R U L' U' L U2 R' U' R"
+  },
+  {
+    "id": "zbll-h-9",
+    "name": "ZBLL H #9",
+    "group": "H",
+    "alg": "R U' R' U R U R' U' L U L' U' R U R' U2 L U L'",
+    "alt": "U R U' R' U R U R' U' L U L' U' R U R' U2 L U L'"
+  },
+  {
+    "id": "zbll-h-10",
+    "name": "ZBLL H #10",
+    "group": "H",
+    "alg": "U R U R' U R U2 R' F R U' R' U' R U2 R' U' F'",
+    "alt": "U2 R U R' U R U2 R' F R U' R' U' R U2 R' U' F'"
+  },
+  {
+    "id": "zbll-h-11",
+    "name": "ZBLL H #11",
+    "group": "H",
+    "alg": "U R' F R' F' R2 U' r' U r U' r' U' r",
+    "alt": "U2 R' F R' F' R2 U' r' U r U' r' U' r"
+  },
+  {
+    "id": "zbll-h-12",
+    "name": "ZBLL H #12",
+    "group": "H",
+    "alg": "U2 R' U' R U' R' U F' R U R' U' R' F R2 U' R' U R",
+    "alt": "U' R' U' R U' R U R2 U R2 U L' U R' U' L"
+  },
+  {
+    "id": "zbll-h-13",
+    "name": "ZBLL H #13",
+    "group": "H",
+    "alg": "U R' U2 R U R2 D' R U' R' D R2 U R' U R",
+    "alt": "R U2 R2 U' R' D R' U' R D' R U2 R"
+  },
+  {
+    "id": "zbll-h-14",
+    "name": "ZBLL H #14",
+    "group": "H",
+    "alg": "U' R' U2 R U R' U' F' R U R' U' R' F R U2 R",
+    "alt": "U' R2 D R' U R D' R2 U R2 D R' U2 R D' R2"
+  },
+  {
+    "id": "zbll-h-15",
+    "name": "ZBLL H #15",
+    "group": "H",
+    "alg": "U' R2 D' R U' R' D R2 U' R2 D' R U2 R' D R2",
+    "alt": "U2 R2 D' R U' R' D R2 U' R2 D' R U2 R' D R2"
+  },
+  {
+    "id": "zbll-h-16",
+    "name": "ZBLL H #16",
+    "group": "H",
+    "alg": "F R U' R' U R U2 R' U' R U R' U' F'",
+    "alt": "U F R U' R' U R U2 R' U' R U R' U' F'"
+  },
+  {
+    "id": "zbll-h-17",
+    "name": "ZBLL H #17",
+    "group": "H",
+    "alg": "U R U2 R' U' R U R' U' F' R U R' U' R' F R2 U' R'",
+    "alt": "R' U2 R U' L U2 R' U2 R U2 L' R' U R"
+  },
+  {
+    "id": "zbll-h-18",
+    "name": "ZBLL H #18",
+    "group": "H",
+    "alg": "U' F U' R U2 R' U2 R U' R' U' R U R' U F'",
+    "alt": "U2 F U' R U2 R' U2 R U' R' U' R U R' U F'"
+  },
+  {
+    "id": "zbll-h-19",
+    "name": "ZBLL H #19",
+    "group": "H",
+    "alg": "U R' U2 R U2 R2 F' R U R U' R' F U R",
+    "alt": "U2 R' U2 R U2 R2 F' R U R U' R' F U R"
+  },
+  {
+    "id": "zbll-h-20",
+    "name": "ZBLL H #20",
+    "group": "H",
+    "alg": "R' U' R U' R' U R U' R' U2 R",
+    "alt": "U R' U' R U' R' U R U' R' U2 R"
+  },
+  {
+    "id": "zbll-h-21",
+    "name": "ZBLL H #21",
+    "group": "H",
+    "alg": "R' U2 R U R' U' R U R' U R",
+    "alt": "U' R' U2 R U R' U' R U R' U R"
+  },
+  {
+    "id": "zbll-h-22",
+    "name": "ZBLL H #22",
+    "group": "H",
+    "alg": "R U R' U R U' R' U R U' R' U R' U' R2 U' R' U R' U R",
+    "alt": "U R U R' U R U' R' U R U' R' U R' U' R2 U' R' U R' U R"
+  },
+  {
+    "id": "zbll-h-23",
+    "name": "ZBLL H #23",
+    "group": "H",
+    "alg": "F R U R' U' R U R' U' R U R' U' F'",
+    "alt": "F U R U' R' U R U' R' U R U' R' F'"
+  },
+  {
+    "id": "zbll-h-24",
+    "name": "ZBLL H #24",
+    "group": "H",
+    "alg": "R U R' y' U R' U R U' R2 F R F' R"
+  },
+  {
+    "id": "zbll-h-25",
+    "name": "ZBLL H #25",
+    "group": "H",
+    "alg": "R' U' R y U' R U' R' U R l U' R' U l'"
+  },
+  {
+    "id": "zbll-h-26",
+    "name": "ZBLL H #26",
+    "group": "H",
+    "alg": "U R' U' R U' R' U' L U' R U L'"
+  },
+  {
+    "id": "zbll-h-27",
+    "name": "ZBLL H #27",
+    "group": "H",
+    "alg": "U R U R' U R U L' U R' U' L"
+  },
+  {
+    "id": "zbll-h-28",
+    "name": "ZBLL H #28",
+    "group": "H",
+    "alg": "U' R U R' U R' U' R2 U' R2 U' L U' R U L'"
+  },
+  {
+    "id": "zbll-h-29",
+    "name": "ZBLL H #29",
+    "group": "H",
+    "alg": "R U2 R' U' R2 D R' U R D' R2 U' R U' R'"
+  },
+  {
+    "id": "zbll-h-30",
+    "name": "ZBLL H #30",
+    "group": "H",
+    "alg": "U2 F R' F' r U R U' r2 F2 r U r' F r"
+  },
+  {
+    "id": "zbll-h-31",
+    "name": "ZBLL H #31",
+    "group": "H",
+    "alg": "U R U R' U' R' F R U R U' R' F' R U R' U R U2 R'"
+  },
+  {
+    "id": "zbll-h-32",
+    "name": "ZBLL H #32",
+    "group": "H",
+    "alg": "R U2 R' U L' U2 R U2 R' U2 L R U' R'"
+  },
+  {
+    "id": "zbll-h-33",
+    "name": "ZBLL H #33",
+    "group": "H",
+    "alg": "U' R' F R U R' U' F' R U' R' U R' F R F' U R"
+  },
+  {
+    "id": "zbll-h-34",
+    "name": "ZBLL H #34",
+    "group": "H",
+    "alg": "U' R U2 R' U' R U' R D' R U' R' D R U R"
+  },
+  {
+    "id": "zbll-h-35",
+    "name": "ZBLL H #35",
+    "group": "H",
+    "alg": "R U2 R2 F U' R2 U' R2 U F' U R"
+  },
+  {
+    "id": "zbll-h-36",
+    "name": "ZBLL H #36",
+    "group": "H",
+    "alg": "U' F B' R2 B R2 U' R2 U' R2 U R2 F'"
+  },
+  {
+    "id": "zbll-h-37",
+    "name": "ZBLL H #37",
+    "group": "H",
+    "alg": "U x' U' R U' R' U R' F2 R U' R U R' U x"
+  },
+  {
+    "id": "zbll-h-38",
+    "name": "ZBLL H #38",
+    "group": "H",
+    "alg": "l U' R U R' l' U r U' r' U r U r'"
+  },
+  {
+    "id": "zbll-h-39",
+    "name": "ZBLL H #39",
+    "group": "H",
+    "alg": "U2 R U R' U' L' U2 R U2 R' U L U' r' F2 r"
+  },
+  {
+    "id": "zbll-h-40",
+    "name": "ZBLL H #40",
+    "group": "H",
+    "alg": "U2 F R U R' U' R' F' U2 R U R' U R2 U2 R'"
+  },
+  {
+    "id": "zbll-l-1",
+    "name": "ZBLL L #1",
+    "group": "L",
+    "alg": "R U2 R' U' R U' R' U2 R U R' U R U2 R'",
+    "alt": "R' U2 R U R' U R U2 R' U' R U' R' U2 R"
+  },
+  {
+    "id": "zbll-l-2",
+    "name": "ZBLL L #2",
+    "group": "L",
+    "alg": "R U R' U R U2 R' U2 R U2 R' U' R U' R'",
+    "alt": "R' U' R U' R' U2 R U2 R' U2 R U R' U R"
+  },
+  {
+    "id": "zbll-l-3",
+    "name": "ZBLL L #3",
+    "group": "L",
+    "alg": "R U R' U R U2 R' U R' U' R U' R' U2 R",
+    "alt": "U R U R' U R U2 R' U R' U' R U' R' U2 R"
+  },
+  {
+    "id": "zbll-l-4",
+    "name": "ZBLL L #4",
+    "group": "L",
+    "alg": "R2 U' R U R U' R' U' R U' R' U R' U R2",
+    "alt": "U R2 U' R U R U' R' U' R U' R' U R' U R2"
+  },
+  {
+    "id": "zbll-l-5",
+    "name": "ZBLL L #5",
+    "group": "L",
+    "alg": "R U2 R' U' R U' R' U R' U2 R U R' U R",
+    "alt": "U2 R U2 R' U' R U' R' U R' U2 R U R' U R"
+  },
+  {
+    "id": "zbll-l-6",
+    "name": "ZBLL L #6",
+    "group": "L",
+    "alg": "R2 U R' U R' U' R U' R' U' R U R U' R2",
+    "alt": "U2 R2 U R' U R' U' R U' R' U' R U R U' R2"
+  },
+  {
+    "id": "zbll-l-7",
+    "name": "ZBLL L #7",
+    "group": "L",
+    "alg": "U F R U R' U' R U' R' U2 R U2 R' U' F'",
+    "alt": "F R U R2 F R F' R U' R' F'"
+  },
+  {
+    "id": "zbll-l-8",
+    "name": "ZBLL L #8",
+    "group": "L",
+    "alg": "r U2 r2 F R F' R' r2 U2 r'",
+    "alt": "U2 r U2 r2 F R F' r2 R' U2 r'"
+  },
+  {
+    "id": "zbll-l-9",
+    "name": "ZBLL L #9",
+    "group": "L",
+    "alg": "U2 F R U R' U' F' r U r' U R U' R' r U' r'",
+    "alt": "F R U R' U' F' r U r' U R U' M' U' r'"
+  },
+  {
+    "id": "zbll-l-10",
+    "name": "ZBLL L #10",
+    "group": "L",
+    "alg": "U' r U r' R U R' U' r U' r' F U R U' R' F'",
+    "alt": "U r U r' R U R' U' r U' r' F U R U' R' F'"
+  },
+  {
+    "id": "zbll-l-11",
+    "name": "ZBLL L #11",
+    "group": "L",
+    "alg": "U R U R' U' R' U2 R' U D R' U' R U2 D' R",
+    "alt": "U' R' D' R U' R' D R U2 R U' R' U R U R' U' R U R'"
+  },
+  {
+    "id": "zbll-l-12",
+    "name": "ZBLL L #12",
+    "group": "L",
+    "alg": "F R U R' U' R' F' R U2 R U2 R'",
+    "alt": "U2 F R U R' U' R' F' R U2 R U2 R'"
+  },
+  {
+    "id": "zbll-l-13",
+    "name": "ZBLL L #13",
+    "group": "L",
+    "alg": "U' L U' R U R' L' U2 R U' R' U' R U' R'",
+    "alt": "U L U' R U R' L' U2 R U' R' U' R U' R'"
+  },
+  {
+    "id": "zbll-l-14",
+    "name": "ZBLL L #14",
+    "group": "L",
+    "alg": "U' R' U2 R2 U R' U' R' U2 F R U R U' R' F'",
+    "alt": "U R' U2 R2 U R' U' R' U2 F R U R U' R' F'"
+  },
+  {
+    "id": "zbll-l-15",
+    "name": "ZBLL L #15",
+    "group": "L",
+    "alg": "U F' R U2 R' U2 R' F R U R U' R'",
+    "alt": "U' F' R U2 R' U2 R' F R U R U' R'"
+  },
+  {
+    "id": "zbll-l-16",
+    "name": "ZBLL L #16",
+    "group": "L",
+    "alg": "F R U' R' U' R U2 R' U' F'",
+    "alt": "U2 F R U' R' U' R U2 R' U' F'"
+  },
+  {
+    "id": "zbll-l-17",
+    "name": "ZBLL L #17",
+    "group": "L",
+    "alg": "r' F R' F' r R U2 R' U R U R' U R",
+    "alt": "R' U R U2 R' L' U R U L U r' F r"
+  },
+  {
+    "id": "zbll-l-18",
+    "name": "ZBLL L #18",
+    "group": "L",
+    "alg": "R' U' R F U' R' U' R U F' R' U2 R",
+    "alt": "U2 R' U' R U2 R' F' R U R' U' R' F R2 U R' U2 R"
+  },
+  {
+    "id": "zbll-l-19",
+    "name": "ZBLL L #19",
+    "group": "L",
+    "alg": "U' R U L' U R' U' L U' R U R' U2 R U2 R'",
+    "alt": "U' F R' F' R U R U' R' F U R U' R' U R U' R' F'"
+  },
+  {
+    "id": "zbll-l-20",
+    "name": "ZBLL L #20",
+    "group": "L",
+    "alg": "U' R' U' R' D' R U2 R' D R U R U' R' U' R",
+    "alt": "U R' U' R' D' R U2 R' D R U R U' R' U' R"
+  },
+  {
+    "id": "zbll-l-21",
+    "name": "ZBLL L #21",
+    "group": "L",
+    "alg": "U F' R U2 R' U2 R' F U2 R U R U' R2 U2 R",
+    "alt": "U' F' R U2 R' U2 R' F U2 R U R U' R2 U2 R"
+  },
+  {
+    "id": "zbll-l-22",
+    "name": "ZBLL L #22",
+    "group": "L",
+    "alg": "R' U2 R' D' R U2 R' D R2",
+    "alt": "U' R' U2 R' D' R U2 R' D R2"
+  },
+  {
+    "id": "zbll-l-23",
+    "name": "ZBLL L #23",
+    "group": "L",
+    "alg": "U' R' U2 R' D' r U2 r' D R2",
+    "alt": "U R' U2 R' D' r U2 r' D R2"
+  },
+  {
+    "id": "zbll-l-24",
+    "name": "ZBLL L #24",
+    "group": "L",
+    "alg": "R' U2 R U R2 D' R U R' D R2",
+    "alt": "U2 R' U2 R U R2 D' R U R' D R2"
+  },
+  {
+    "id": "zbll-l-25",
+    "name": "ZBLL L #25",
+    "group": "L",
+    "alg": "R D R' U2 R D' R' U' R' U2 R U' R' U' R",
+    "alt": "U2 R D R' U2 R D' R' U' R' U2 R U' R' U' R"
+  },
+  {
+    "id": "zbll-l-26",
+    "name": "ZBLL L #26",
+    "group": "L",
+    "alg": "U' R' U2 R U2 R' U' R2 D R' U2 R D' R2 U2 R",
+    "alt": "U R' U2 R U2 R' U' R2 D R' U2 R D' R2 U2 R"
+  },
+  {
+    "id": "zbll-l-27",
+    "name": "ZBLL L #27",
+    "group": "L",
+    "alg": "R U' R2 F2 R U2 R U2 R' F2 U2 R U' R'",
+    "alt": "U' R U' R2 F2 R U2 R U2 R' F2 U2 R U' R'"
+  },
+  {
+    "id": "zbll-l-28",
+    "name": "ZBLL L #28",
+    "group": "L",
+    "alg": "U' R' U R2 D R' U R D' R' U2 R' U R U R' U' R",
+    "alt": "U R' U R2 D R' U R D' R' U2 R' U R U R' U' R"
+  },
+  {
+    "id": "zbll-l-29",
+    "name": "ZBLL L #29",
+    "group": "L",
+    "alg": "U R' F' R U2 R U2 R' F U' R U R' U' R U' R'",
+    "alt": "U2 R' U' R U R' U R U' L U' R' U L' U R"
+  },
+  {
+    "id": "zbll-l-30",
+    "name": "ZBLL L #30",
+    "group": "L",
+    "alg": "R U2 R' U2 R U R2 D' R U2 R' D R2 U2 R'",
+    "alt": "U2 R U2 R' U2 R U R2 D' R U2 R' D R2 U2 R'"
+  },
+  {
+    "id": "zbll-l-31",
+    "name": "ZBLL L #31",
+    "group": "L",
+    "alg": "U2 R' F' R U R' U' R' F D' R U' R' D R2 U R' U R",
+    "alt": "U' R' U R2 B2 R' U2 R' U2 R B2 U2 R' U R"
+  },
+  {
+    "id": "zbll-l-32",
+    "name": "ZBLL L #32",
+    "group": "L",
+    "alg": "R U' R2 D' R U' R' D R U2 R U' R' U' R U R'",
+    "alt": "U2 R U' R2 D' R U' R' D R U2 R U' R' U' R U R'"
+  },
+  {
+    "id": "zbll-l-33",
+    "name": "ZBLL L #33",
+    "group": "L",
+    "alg": "R U2 R' U2 R' U' R U R U' R' U2 R' U2 R"
+  },
+  {
+    "id": "zbll-l-34",
+    "name": "ZBLL L #34",
+    "group": "L",
+    "alg": "U R U2 R' U' R U R' U' R U R' U' R U' R'",
+    "alt": "U2 R U2 R' U' R U R' U' R U R' U' R U' R'"
+  },
+  {
+    "id": "zbll-l-35",
+    "name": "ZBLL L #35",
+    "group": "L",
+    "alg": "U' R2 U' R U' R U R' U R U R' U' R' U R2",
+    "alt": "U2 R2 U' R U' R U R' U R U R' U' R' U R2"
+  },
+  {
+    "id": "zbll-l-36",
+    "name": "ZBLL L #36",
+    "group": "L",
+    "alg": "R' U2 R U R' U R U' R U2 R' U' R U' R'",
+    "alt": "U R' U2 R U R' U R U' R U2 R' U' R U' R'"
+  },
+  {
+    "id": "zbll-l-37",
+    "name": "ZBLL L #37",
+    "group": "L",
+    "alg": "R2 U R' U' R' U R U R' U R U' R U' R2",
+    "alt": "U R2 U R' U' R' U R U R' U R U' R U' R2"
+  },
+  {
+    "id": "zbll-l-38",
+    "name": "ZBLL L #38",
+    "group": "L",
+    "alg": "R' U' R U' R' U2 R U' R U R' U R U2 R'",
+    "alt": "U R' U' R U' R' U2 R U' R U R' U R U2 R'"
+  },
+  {
+    "id": "zbll-l-39",
+    "name": "ZBLL L #39",
+    "group": "L",
+    "alg": "F R U' R' U' R U R D R' U' R D' R' U2 R' U' F'"
+  },
+  {
+    "id": "zbll-l-40",
+    "name": "ZBLL L #40",
+    "group": "L",
+    "alg": "L' U2 R U' R' U2 L R U' R'",
+    "alt": "U2 R' F2 r2 U' r' F r' F2 R U"
+  },
+  {
+    "id": "zbll-l-41",
+    "name": "ZBLL L #41",
+    "group": "L",
+    "alg": "R' U' R U R' F' R U R' U' R' F R2",
+    "alt": "U R' U' R U R' F' R U R' U' R' F R2"
+  },
+  {
+    "id": "zbll-l-42",
+    "name": "ZBLL L #42",
+    "group": "L",
+    "alg": "U r U2 R r2 F R' F' r2 U2 r'"
+  },
+  {
+    "id": "zbll-l-43",
+    "name": "ZBLL L #43",
+    "group": "L",
+    "alg": "F' r U R' U' r' F R",
+    "alt": "U' F' r U R' U' r' F R"
+  },
+  {
+    "id": "zbll-l-44",
+    "name": "ZBLL L #44",
+    "group": "L",
+    "alg": "R' U' R U R' F2 R U2 R' U2 R' F2 R2"
+  },
+  {
+    "id": "zbll-l-45",
+    "name": "ZBLL L #45",
+    "group": "L",
+    "alg": "U R' U R U' R' U R U R' U' R2 D R' U R D' R'"
+  },
+  {
+    "id": "zbll-l-46",
+    "name": "ZBLL L #46",
+    "group": "L",
+    "alg": "R' F R U R U' R' F' U R U R' U R U' R'",
+    "alt": "U R' L' U R U' R' L U' R U' R' U R"
+  },
+  {
+    "id": "zbll-l-47",
+    "name": "ZBLL L #47",
+    "group": "L",
+    "alg": "U2 R U R' U R' D' R U2 R' D R2 U' R' U R U' R'"
+  },
+  {
+    "id": "zbll-l-48",
+    "name": "ZBLL L #48",
+    "group": "L",
+    "alg": "F R' F' r U R U' r'",
+    "alt": "U' F R' F' r U R U' r'"
+  },
+  {
+    "id": "zbll-l-49",
+    "name": "ZBLL L #49",
+    "group": "L",
+    "alg": "U' R U R' U' R B2 R' U2 R U2 R B2 R2"
+  },
+  {
+    "id": "zbll-l-50",
+    "name": "ZBLL L #50",
+    "group": "L",
+    "alg": "U2 R U' R' U R U' R' U' R U R2 D' R U' R' D R"
+  },
+  {
+    "id": "zbll-l-51",
+    "name": "ZBLL L #51",
+    "group": "L",
+    "alg": "U R U R' U R U R' U' R U R D R' U2 R D' R' U' R'"
+  },
+  {
+    "id": "zbll-l-52",
+    "name": "ZBLL L #52",
+    "group": "L",
+    "alg": "R F U' R' U R U R' U R U' F' R'",
+    "alt": "U L R U' R' U R L' U R' U R U' R'"
+  },
+  {
+    "id": "zbll-l-53",
+    "name": "ZBLL L #53",
+    "group": "L",
+    "alg": "U R' U2 R U R' U' F' R U R' U' R' F R2 U R' U R"
+  },
+  {
+    "id": "zbll-l-54",
+    "name": "ZBLL L #54",
+    "group": "L",
+    "alg": "U R U R' U R U' R' U' L' U R U' M' x'"
+  },
+  {
+    "id": "zbll-l-55",
+    "name": "ZBLL L #55",
+    "group": "L",
+    "alg": "U2 R U R D R' U2 R D' R' U' R' U R U R'"
+  },
+  {
+    "id": "zbll-l-56",
+    "name": "ZBLL L #56",
+    "group": "L",
+    "alg": "U2 R U2 R U R U' R2 D R' U R D' R U R'"
+  },
+  {
+    "id": "zbll-l-57",
+    "name": "ZBLL L #57",
+    "group": "L",
+    "alg": "U R U R' U2 R U R' U2 y' R' U2 R U' R' U' R"
+  },
+  {
+    "id": "zbll-l-58",
+    "name": "ZBLL L #58",
+    "group": "L",
+    "alg": "U R U R' U' R U' R' U L' U R U' L U' R'"
+  },
+  {
+    "id": "zbll-l-59",
+    "name": "ZBLL L #59",
+    "group": "L",
+    "alg": "U R U' R' U2 R U R' U2 R U R' U R2 D R' U' R D' R2"
+  },
+  {
+    "id": "zbll-l-60",
+    "name": "ZBLL L #60",
+    "group": "L",
+    "alg": "U2 F' R U R' U' R' F R2 U' R' U' R U' R' U R U R'"
+  },
+  {
+    "id": "zbll-l-61",
+    "name": "ZBLL L #61",
+    "group": "L",
+    "alg": "R U2 R D R' U2 R D' R2",
+    "alt": "U2 R U2 R D R' U2 R D' R2"
+  },
+  {
+    "id": "zbll-l-62",
+    "name": "ZBLL L #62",
+    "group": "L",
+    "alg": "U R' F' R U R' U' R' F R2 U' R' U2 R",
+    "alt": "U2 R U2 R D r' U2 r D' R2"
+  },
+  {
+    "id": "zbll-l-63",
+    "name": "ZBLL L #63",
+    "group": "L",
+    "alg": "U' L' U R U' L U R2 U2 R U R' U R"
+  },
+  {
+    "id": "zbll-l-64",
+    "name": "ZBLL L #64",
+    "group": "L",
+    "alg": "U' F R U R' U' R' F' U' R U R U' R' U' R' U R"
+  },
+  {
+    "id": "zbll-l-65",
+    "name": "ZBLL L #65",
+    "group": "L",
+    "alg": "U2 R' U' R U2 R' U' R y U2 R U2 R' U R U R'"
+  },
+  {
+    "id": "zbll-l-66",
+    "name": "ZBLL L #66",
+    "group": "L",
+    "alg": "U' R U2 R' U' R2 D R' U' R D' R2"
+  },
+  {
+    "id": "zbll-l-67",
+    "name": "ZBLL L #67",
+    "group": "L",
+    "alg": "U2 R' U R' D' R U R' U2 R U R' D U R U' R"
+  },
+  {
+    "id": "zbll-l-68",
+    "name": "ZBLL L #68",
+    "group": "L",
+    "alg": "U' R U R' U R U2 R D R' U2 R D' R' U2 R'"
+  },
+  {
+    "id": "zbll-l-69",
+    "name": "ZBLL L #69",
+    "group": "L",
+    "alg": "F R U R' U' R' F R2 U' R' U' R U R' F2"
+  },
+  {
+    "id": "zbll-l-70",
+    "name": "ZBLL L #70",
+    "group": "L",
+    "alg": "R' U' R U R' U' R' F R2 U' R' U' R U R' F' U R"
+  },
+  {
+    "id": "zbll-l-71",
+    "name": "ZBLL L #71",
+    "group": "L",
+    "alg": "U R U2 R' U' L' U2 R U R' L U L' U L",
+    "alt": "R U2 R' U' L' U2 R U M' x' U L' U L"
+  },
+  {
+    "id": "zbll-l-72",
+    "name": "ZBLL L #72",
+    "group": "L",
+    "alg": "U F' r' F r U r' F2 r U F",
+    "alt": "U R U R' F' U' L' U2 L U F"
+  },
+  {
+    "id": "zbll-pi-1",
+    "name": "ZBLL Pi #1",
+    "group": "Pi",
+    "alg": "R U2 R2 U' R2 U' R2 U2 R"
+  },
+  {
+    "id": "zbll-pi-2",
+    "name": "ZBLL Pi #2",
+    "group": "Pi",
+    "alg": "R' U' R U R U2 R' U' R U' R2 U2 R",
+    "alt": "R U R' U R U2 R' U' R U R' U R U2 R'"
+  },
+  {
+    "id": "zbll-pi-3",
+    "name": "ZBLL Pi #3",
+    "group": "Pi",
+    "alg": "U2 F R2 U' R U2 R U R' U R' U R2 F'"
+  },
+  {
+    "id": "zbll-pi-4",
+    "name": "ZBLL Pi #4",
+    "group": "Pi",
+    "alg": "U2 R U2 R' U R' D' R U R' D R2 U' R' U R U' R'"
+  },
+  {
+    "id": "zbll-pi-5",
+    "name": "ZBLL Pi #5",
+    "group": "Pi",
+    "alg": "U R U R' U' R U R2 D' R U' R' D R U' R U2 R'"
+  },
+  {
+    "id": "zbll-pi-6",
+    "name": "ZBLL Pi #6",
+    "group": "Pi",
+    "alg": "U2 r' F R F' r U' R' U' R U' R'",
+    "alt": "U2 L' U R U' L U' R' U' R U' R'"
+  },
+  {
+    "id": "zbll-pi-7",
+    "name": "ZBLL Pi #7",
+    "group": "Pi",
+    "alg": "r' U' R U' R' U2 r U' R U2 R' U2 R' F R F'",
+    "alt": "U2 R' F' r U' r' F2 R U R U2 R' U2 R' F R F'"
+  },
+  {
+    "id": "zbll-pi-8",
+    "name": "ZBLL Pi #8",
+    "group": "Pi",
+    "alg": "R' U' R U' R2 D' R U R' D R2 U' R' U2 R"
+  },
+  {
+    "id": "zbll-pi-9",
+    "name": "ZBLL Pi #9",
+    "group": "Pi",
+    "alg": "U F U R U' R' U R U2 R' U' R U R' F'"
+  },
+  {
+    "id": "zbll-pi-10",
+    "name": "ZBLL Pi #10",
+    "group": "Pi",
+    "alg": "U' r' F' r U' r' F2 r2 U R' U' r' F R F'"
+  },
+  {
+    "id": "zbll-pi-11",
+    "name": "ZBLL Pi #11",
+    "group": "Pi",
+    "alg": "F R U R' U' R' F' R U2 R' U' R2 U' R2 U2 R"
+  },
+  {
+    "id": "zbll-pi-12",
+    "name": "ZBLL Pi #12",
+    "group": "Pi",
+    "alg": "U' F U' R U' R' U R U R' U2 R U2 R' U F'",
+    "alt": "U' F U' R U' R' U R U R' U2 R U2 R' U F' U"
+  },
+  {
+    "id": "zbll-pi-13",
+    "name": "ZBLL Pi #13",
+    "group": "Pi",
+    "alg": "R' U' F' R U R' U' R' F R2 U2 R' U2 R"
+  },
+  {
+    "id": "zbll-pi-14",
+    "name": "ZBLL Pi #14",
+    "group": "Pi",
+    "alg": "F U R U' R' U R U' R2 F' R U R U' R'",
+    "alt": "U F U R U' R' U R U' R2 F' R U R U' R'"
+  },
+  {
+    "id": "zbll-pi-15",
+    "name": "ZBLL Pi #15",
+    "group": "Pi",
+    "alg": "U2 R' U2 R U R' U' R U R2 F R U R U' R' F' R",
+    "alt": "R L' U2 R2 U' R2 U' R' U' L U R' U2 R"
+  },
+  {
+    "id": "zbll-pi-16",
+    "name": "ZBLL Pi #16",
+    "group": "Pi",
+    "alg": "R' F2 R U2 R U2 R' F2 U' R U' R'"
+  },
+  {
+    "id": "zbll-pi-17",
+    "name": "ZBLL Pi #17",
+    "group": "Pi",
+    "alg": "U' R' U' R U' R' U R U' R' U R' D' R U R' D R2"
+  },
+  {
+    "id": "zbll-pi-18",
+    "name": "ZBLL Pi #18",
+    "group": "Pi",
+    "alg": "R U R' U R U' R' U R2 D R' U' R D' R' U' R'",
+    "alt": "U L' R U R' U' L U2 R U' R' U R U2 R'"
+  },
+  {
+    "id": "zbll-pi-19",
+    "name": "ZBLL Pi #19",
+    "group": "Pi",
+    "alg": "R U R' U' R' F R2 U R' U' R U R' U' F'"
+  },
+  {
+    "id": "zbll-pi-20",
+    "name": "ZBLL Pi #20",
+    "group": "Pi",
+    "alg": "R U2 R2 U' R2 U' R' U2 R' F R U R' U' R' F' R2",
+    "alt": "R' L U2 R2 U R2 U R U L' U' R U2 R'"
+  },
+  {
+    "id": "zbll-pi-21",
+    "name": "ZBLL Pi #21",
+    "group": "Pi",
+    "alg": "R' F R U R' U' R' F' R2 U' R' U R U' R' U2 R"
+  },
+  {
+    "id": "zbll-pi-22",
+    "name": "ZBLL Pi #22",
+    "group": "Pi",
+    "alg": "R U R' U F2 R U2 R' U2 R' F2 R",
+    "alt": "U' R U R' U F2 R U2 R' U2 R' F2 R"
+  },
+  {
+    "id": "zbll-pi-23",
+    "name": "ZBLL Pi #23",
+    "group": "Pi",
+    "alg": "R2 D' R U' R' D R U' R U R' U' R U R' U R",
+    "alt": "U' R' U2 R U R' U R2 U' L' U R' U' L"
+  },
+  {
+    "id": "zbll-pi-24",
+    "name": "ZBLL Pi #24",
+    "group": "Pi",
+    "alg": "R U R D R' U R D' R2 U' R U R' U' R U' R'",
+    "alt": "R U2 R' U' R U R' U2 L' U R U' M' x'"
+  },
+  {
+    "id": "zbll-pi-25",
+    "name": "ZBLL Pi #25",
+    "group": "Pi",
+    "alg": "R U R' U' R' U2 R U R' U R2 U2 R'"
+  },
+  {
+    "id": "zbll-pi-26",
+    "name": "ZBLL Pi #26",
+    "group": "Pi",
+    "alg": "U' R' U2 R U R' U R2 U R' U R U2 R'"
+  },
+  {
+    "id": "zbll-pi-27",
+    "name": "ZBLL Pi #27",
+    "group": "Pi",
+    "alg": "U R U2 R' U' R U' R2 U' R U' R' U2 R"
+  },
+  {
+    "id": "zbll-pi-28",
+    "name": "ZBLL Pi #28",
+    "group": "Pi",
+    "alg": "U' R U2 R' U2 R U' R' U2 R U' R' U2 R U R'"
+  },
+  {
+    "id": "zbll-pi-29",
+    "name": "ZBLL Pi #29",
+    "group": "Pi",
+    "alg": "U R' U2 R U2 R' U R U2 R' U R U2 R' U' R"
+  },
+  {
+    "id": "zbll-pi-30",
+    "name": "ZBLL Pi #30",
+    "group": "Pi",
+    "alg": "U2 R U' R' U2 R U R' U2 R U R' U2 R U2 R'"
+  },
+  {
+    "id": "zbll-pi-31",
+    "name": "ZBLL Pi #31",
+    "group": "Pi",
+    "alg": "U2 R' U R U2 R' U' R U2 R' U' R U2 R' U2 R"
+  },
+  {
+    "id": "zbll-pi-32",
+    "name": "ZBLL Pi #32",
+    "group": "Pi",
+    "alg": "R' U2 R2 U R2 U R2 U2 R'"
+  },
+  {
+    "id": "zbll-pi-33",
+    "name": "ZBLL Pi #33",
+    "group": "Pi",
+    "alg": "R U R' U' R' U' R U R U R' U' R' U R U' R U' R'"
+  },
+  {
+    "id": "zbll-pi-34",
+    "name": "ZBLL Pi #34",
+    "group": "Pi",
+    "alg": "R U2 R' U' R U' R' U' R U2 R' U' R U' R'",
+    "alt": "U R U R' U R U2 R' U R U R' U R U2 R'"
+  },
+  {
+    "id": "zbll-pi-35",
+    "name": "ZBLL Pi #35",
+    "group": "Pi",
+    "alg": "F U R' U' R2 U' R2 U2 R U2 R U R' F'"
+  },
+  {
+    "id": "zbll-pi-36",
+    "name": "ZBLL Pi #36",
+    "group": "Pi",
+    "alg": "r' U' R U' R' U R U' R' U R' F R F' U r"
+  },
+  {
+    "id": "zbll-pi-37",
+    "name": "ZBLL Pi #37",
+    "group": "Pi",
+    "alg": "U R U2 R' U' F' R U2 R' U' R U' R' F R U' R'"
+  },
+  {
+    "id": "zbll-pi-38",
+    "name": "ZBLL Pi #38",
+    "group": "Pi",
+    "alg": "U2 R' U2 R U' R D R' U' R D' R2 U R U' R' U R"
+  },
+  {
+    "id": "zbll-pi-39",
+    "name": "ZBLL Pi #39",
+    "group": "Pi",
+    "alg": "R2 D R' U' R D' R' U' R' U R U' R' U' R U' R'"
+  },
+  {
+    "id": "zbll-pi-40",
+    "name": "ZBLL Pi #40",
+    "group": "Pi",
+    "alg": "R2 D' R U R' D R U R U' R' U R U R' U R"
+  },
+  {
+    "id": "zbll-pi-41",
+    "name": "ZBLL Pi #41",
+    "group": "Pi",
+    "alg": "U' F U R U2 R' U R U R' F' R U2 R' U' R U' R'"
+  },
+  {
+    "id": "zbll-pi-42",
+    "name": "ZBLL Pi #42",
+    "group": "Pi",
+    "alg": "r U' r' U' r U r' U' l R U' R' U l'"
+  },
+  {
+    "id": "zbll-pi-43",
+    "name": "ZBLL Pi #43",
+    "group": "Pi",
+    "alg": "r' U r U r' U' r U R2 F R F' R"
+  },
+  {
+    "id": "zbll-pi-44",
+    "name": "ZBLL Pi #44",
+    "group": "Pi",
+    "alg": "R' U' R U R2 F' R U R U' R' F U' R U R' U R"
+  },
+  {
+    "id": "zbll-pi-45",
+    "name": "ZBLL Pi #45",
+    "group": "Pi",
+    "alg": "R U2 R D' R U' R' D R' U' R2 U2 R"
+  },
+  {
+    "id": "zbll-pi-46",
+    "name": "ZBLL Pi #46",
+    "group": "Pi",
+    "alg": "R U' L' U R' U L U L' U L"
+  },
+  {
+    "id": "zbll-pi-47",
+    "name": "ZBLL Pi #47",
+    "group": "Pi",
+    "alg": "U R2 D' R U2 R' D R2 U R2 D' R U R' D R2"
+  },
+  {
+    "id": "zbll-pi-48",
+    "name": "ZBLL Pi #48",
+    "group": "Pi",
+    "alg": "U' R2 D R' U2 R D' R2 U' R2 D R' U' R D' R2"
+  },
+  {
+    "id": "zbll-pi-49",
+    "name": "ZBLL Pi #49",
+    "group": "Pi",
+    "alg": "U R U2 R2 U' R U' R' U2 F R U R U' R' F'"
+  },
+  {
+    "id": "zbll-pi-50",
+    "name": "ZBLL Pi #50",
+    "group": "Pi",
+    "alg": "U' R U R' U R U2 R2 F' r U R U' r' F"
+  },
+  {
+    "id": "zbll-pi-51",
+    "name": "ZBLL Pi #51",
+    "group": "Pi",
+    "alg": "U R' U' R L U2 R' U2 R U2 L' U R' U2 R"
+  },
+  {
+    "id": "zbll-pi-52",
+    "name": "ZBLL Pi #52",
+    "group": "Pi",
+    "alg": "U R2 D' R U' R' D R U R' D' R U R' D R U R U' R' U' R"
+  },
+  {
+    "id": "zbll-pi-53",
+    "name": "ZBLL Pi #53",
+    "group": "Pi",
+    "alg": "U' R U R' U R U' R' U' R' F' R U2 R U2 R' F"
+  },
+  {
+    "id": "zbll-pi-54",
+    "name": "ZBLL Pi #54",
+    "group": "Pi",
+    "alg": "U2 R' U' R' D' R U R' D R' U R' U R U2 R'"
+  },
+  {
+    "id": "zbll-pi-55",
+    "name": "ZBLL Pi #55",
+    "group": "Pi",
+    "alg": "U2 R U R D R' U' R D' R U' R U' R' U2 R"
+  },
+  {
+    "id": "zbll-pi-56",
+    "name": "ZBLL Pi #56",
+    "group": "Pi",
+    "alg": "r' F' r U r U2 r' F2 U' R U R' U' R U' R'"
+  },
+  {
+    "id": "zbll-pi-57",
+    "name": "ZBLL Pi #57",
+    "group": "Pi",
+    "alg": "U2 R U2 R' U2 R' F R2 U' R' U2 R U2 R' U' F'"
+  },
+  {
+    "id": "zbll-pi-58",
+    "name": "ZBLL Pi #58",
+    "group": "Pi",
+    "alg": "l U2 l' U2 R' U2 R B2 U R' U R"
+  },
+  {
+    "id": "zbll-pi-59",
+    "name": "ZBLL Pi #59",
+    "group": "Pi",
+    "alg": "U R U R' U R U' R' U R U' R D R' U' R D' R2"
+  },
+  {
+    "id": "zbll-pi-60",
+    "name": "ZBLL Pi #60",
+    "group": "Pi",
+    "alg": "U' L R' U' R U L' U2 R' U R U' R' U2 R"
+  },
+  {
+    "id": "zbll-pi-61",
+    "name": "ZBLL Pi #61",
+    "group": "Pi",
+    "alg": "U F U R U2 R' U2 R U R2 F' R U2 R U2 R'"
+  },
+  {
+    "id": "zbll-pi-62",
+    "name": "ZBLL Pi #62",
+    "group": "Pi",
+    "alg": "R U' R' U' R U' R' U R U R' U R' F' R U R U' R' F"
+  },
+  {
+    "id": "zbll-pi-63",
+    "name": "ZBLL Pi #63",
+    "group": "Pi",
+    "alg": "U R' U' R U' B2 R' U2 R U2 l U2 l'"
+  },
+  {
+    "id": "zbll-pi-64",
+    "name": "ZBLL Pi #64",
+    "group": "Pi",
+    "alg": "U R U2 R' U' R U' R2 U L U' R U L'"
+  },
+  {
+    "id": "zbll-pi-65",
+    "name": "ZBLL Pi #65",
+    "group": "Pi",
+    "alg": "R' U2 R U R' U' R U2 L U' R' U R L'"
+  },
+  {
+    "id": "zbll-pi-66",
+    "name": "ZBLL Pi #66",
+    "group": "Pi",
+    "alg": "F R2 U' R U' R U' R' U2 R' U R2 F'"
+  },
+  {
+    "id": "zbll-pi-67",
+    "name": "ZBLL Pi #67",
+    "group": "Pi",
+    "alg": "U R' U' R' D' R U R' D R U2 R' D' R U2 R' D R2"
+  },
+  {
+    "id": "zbll-pi-68",
+    "name": "ZBLL Pi #68",
+    "group": "Pi",
+    "alg": "U' R' U' R U R' U' R2 D R' U R D' R' U R' U2 R"
+  },
+  {
+    "id": "zbll-pi-69",
+    "name": "ZBLL Pi #69",
+    "group": "Pi",
+    "alg": "U2 R U2 R' U' R U r' F2 r U2 R' U' r' F r"
+  },
+  {
+    "id": "zbll-pi-70",
+    "name": "ZBLL Pi #70",
+    "group": "Pi",
+    "alg": "U2 R' U' R U' R' U' R U' x' U L' U L U2 R U' R' U x"
+  },
+  {
+    "id": "zbll-pi-71",
+    "name": "ZBLL Pi #71",
+    "group": "Pi",
+    "alg": "U' R U R' U R U' R' U F2 r U2 r' U' r' F r"
+  },
+  {
+    "id": "zbll-pi-72",
+    "name": "ZBLL Pi #72",
+    "group": "Pi",
+    "alg": "R U R' U R U2 R' U' R L' U R' U' L U2 R U2 R'"
+  },
+  {
+    "id": "zbll-s-1",
+    "name": "ZBLL S #1",
+    "group": "S",
+    "alg": "R' U R2 U R' U R U2 R U2 R U R' U R2",
+    "alt": "U' R' U R2 U R' U R U2 R U2 R U R' U R2"
+  },
+  {
+    "id": "zbll-s-2",
+    "name": "ZBLL S #2",
+    "group": "S",
+    "alg": "R' U2 R2 U R U' R' U R U R2 U' R'",
+    "alt": "U' R' U2 R2 U R U' R' U R U R2 U' R'"
+  },
+  {
+    "id": "zbll-s-3",
+    "name": "ZBLL S #3",
+    "group": "S",
+    "alg": "R U R' U R U2 R'",
+    "alt": "U R U R' U R U2 R'"
+  },
+  {
+    "id": "zbll-s-4",
+    "name": "ZBLL S #4",
+    "group": "S",
+    "alg": "R' U2 R U R' U R",
+    "alt": "U' R' U2 R U R' U R"
+  },
+  {
+    "id": "zbll-s-5",
+    "name": "ZBLL S #5",
+    "group": "S",
+    "alg": "R U R2 U' R2 U' R2 U2 R2 U2 R'",
+    "alt": "U R U R2 U' R2 U' R2 U2 R2 U2 R'"
+  },
+  {
+    "id": "zbll-s-6",
+    "name": "ZBLL S #6",
+    "group": "S",
+    "alg": "U' R' U' R U' R U R2 U R2 U2 R'",
+    "alt": "U2 R' U' R U' R U R2 U R2 U2 R'"
+  },
+  {
+    "id": "zbll-s-7",
+    "name": "ZBLL S #7",
+    "group": "S",
+    "alg": "R U R' U' R' U2 R U R U' R' U R' U R",
+    "alt": "U' R U R' U' R' U2 R U R U' R' U R' U R"
+  },
+  {
+    "id": "zbll-s-8",
+    "name": "ZBLL S #8",
+    "group": "S",
+    "alg": "R' U' R U R U R' U' R' U R U R U' R'",
+    "alt": "U' R' U' R U R U R' U' R' U R U R U' R'"
+  },
+  {
+    "id": "zbll-s-9",
+    "name": "ZBLL S #9",
+    "group": "S",
+    "alg": "R U R' U R U' R' U R' U' R2 U' R' U R' U R",
+    "alt": "U R U R' U R U' R' U R' U' R2 U' R' U R' U R"
+  },
+  {
+    "id": "zbll-s-10",
+    "name": "ZBLL S #10",
+    "group": "S",
+    "alg": "R U R' U R U R U R U R U' R' U' R2",
+    "alt": "U' R' U' R U' R U R' U R U2 R' U' R' U R"
+  },
+  {
+    "id": "zbll-s-11",
+    "name": "ZBLL S #11",
+    "group": "S",
+    "alg": "U' R2 U R U' R' U' R U2 R U' R2 U' R2",
+    "alt": "U R U R' U R' U' R2 U' R' U R' U' R U R' U R"
+  },
+  {
+    "id": "zbll-s-12",
+    "name": "ZBLL S #12",
+    "group": "S",
+    "alg": "R U R' U' R' U2 R U R' U R U' R U' R'",
+    "alt": "R U R' U R U' R' U R' U' R' U R U' R' U' R2 U R"
+  },
+  {
+    "id": "zbll-s-13",
+    "name": "ZBLL S #13",
+    "group": "S",
+    "alg": "F U' R' U R U F' R U R2 U R2 U2 R'"
+  },
+  {
+    "id": "zbll-s-14",
+    "name": "ZBLL S #14",
+    "group": "S",
+    "alg": "U R' D' R U' R' D R U2 R U R' U2 R U R'",
+    "alt": "U2 R U R' U L' U R U' L U2 R'"
+  },
+  {
+    "id": "zbll-s-15",
+    "name": "ZBLL S #15",
+    "group": "S",
+    "alg": "R' U2 R U R' U' R F U' R' U' R U F'"
+  },
+  {
+    "id": "zbll-s-16",
+    "name": "ZBLL S #16",
+    "group": "S",
+    "alg": "R' U R U2 R' U R U2 R D R' U' R D' R'",
+    "alt": "R' U2 L U' R U L' U R' U R"
+  },
+  {
+    "id": "zbll-s-17",
+    "name": "ZBLL S #17",
+    "group": "S",
+    "alg": "L' U2 R U' R' U2 L U R U' R' U R U2 R'",
+    "alt": "U' R U2 L' U R' U' R L U' R' U R U2 R'"
+  },
+  {
+    "id": "zbll-s-18",
+    "name": "ZBLL S #18",
+    "group": "S",
+    "alg": "U F R U R' U' R U R2 U' F' U R U R U' R'",
+    "alt": "U' R2 U2 R U' R' U R' U L' U R' U' L U' l' x'"
+  },
+  {
+    "id": "zbll-s-19",
+    "name": "ZBLL S #19",
+    "group": "S",
+    "alg": "U2 R U R' F' R U R' U R U2 R' F R U' R'"
+  },
+  {
+    "id": "zbll-s-20",
+    "name": "ZBLL S #20",
+    "group": "S",
+    "alg": "U2 R' U' L U' R' U L' U R' U R' U' R U2 R2",
+    "alt": "U R U2 L' R' U2 R U2 R' U2 L U' R U' R'"
+  },
+  {
+    "id": "zbll-s-21",
+    "name": "ZBLL S #21",
+    "group": "S",
+    "alg": "U' R U' R2 U2 D' R U R' U D R2 U R'",
+    "alt": "U L' R' U2 L U R U2 L U' R' U L2 U' L U' R"
+  },
+  {
+    "id": "zbll-s-22",
+    "name": "ZBLL S #22",
+    "group": "S",
+    "alg": "U F U R' F R F' R U' R' U R U' R' F'",
+    "alt": "U' F' L' U' L U L' U' L F' L F L' U F"
+  },
+  {
+    "id": "zbll-s-23",
+    "name": "ZBLL S #23",
+    "group": "S",
+    "alg": "R U R' U' L' U R U' L U' L' U R' U' L",
+    "alt": "U' R U' L' U R' U' R U' L U R' U' L' U L"
+  },
+  {
+    "id": "zbll-s-24",
+    "name": "ZBLL S #24",
+    "group": "S",
+    "alg": "R U' L' U R' U' L"
+  },
+  {
+    "id": "zbll-s-25",
+    "name": "ZBLL S #25",
+    "group": "S",
+    "alg": "U R' U2 R U R' U' R' D' R U2 R' D R2",
+    "alt": "R' U2 R L U2 R' U L' U' L U' R U2 L'"
+  },
+  {
+    "id": "zbll-s-26",
+    "name": "ZBLL S #26",
+    "group": "S",
+    "alg": "U' R' U' D R' U R U2 D' R2 U R' U' R'",
+    "alt": "U' R' D U' R' U R U2 D' R2 U R' U' R'"
+  },
+  {
+    "id": "zbll-s-27",
+    "name": "ZBLL S #27",
+    "group": "S",
+    "alg": "U R' U' R' U R2 D' U2 R U R' U' D R'"
+  },
+  {
+    "id": "zbll-s-28",
+    "name": "ZBLL S #28",
+    "group": "S",
+    "alg": "R2 D R' U2 R D' R' U' R' U R U2 R'",
+    "alt": "R U R' U' F' L' U2 L U x U2 R' U' l"
+  },
+  {
+    "id": "zbll-s-29",
+    "name": "ZBLL S #29",
+    "group": "S",
+    "alg": "U' R' U2 R2 U R D' R U R' D R2 U' R U' R'",
+    "alt": "D' R U R' U R U' R' U' D R2 U' R U' R' U R' U R2"
+  },
+  {
+    "id": "zbll-s-30",
+    "name": "ZBLL S #30",
+    "group": "S",
+    "alg": "R U R' U R U R' U' R U R D R' U' R D' R' U2 R'"
+  },
+  {
+    "id": "zbll-s-31",
+    "name": "ZBLL S #31",
+    "group": "S",
+    "alg": "U' R' U2 R U R' U' R' D' R U' R' D R U R U' R' U' R",
+    "alt": "L' U' L U' L' U' R U' L U' R' U' R U' R'"
+  },
+  {
+    "id": "zbll-s-32",
+    "name": "ZBLL S #32",
+    "group": "S",
+    "alg": "U' R' U2 F' R U R' U' R' F R U2 R"
+  },
+  {
+    "id": "zbll-s-33",
+    "name": "ZBLL S #33",
+    "group": "S",
+    "alg": "R2 U R U R' U' R' U' R' L' U R' U' L"
+  },
+  {
+    "id": "zbll-s-34",
+    "name": "ZBLL S #34",
+    "group": "S",
+    "alg": "U R U2 R' U2 R' F R2 U R' U' R U R' U' F'",
+    "alt": "L U2 L F L' U' L' U L F' U2 L'"
+  },
+  {
+    "id": "zbll-s-35",
+    "name": "ZBLL S #35",
+    "group": "S",
+    "alg": "R U R' U R U' R' U' R' F R2 U' R' U' R U R' F'",
+    "alt": "R U' L' U R' L' U' L' U' L' U L U L2"
+  },
+  {
+    "id": "zbll-s-36",
+    "name": "ZBLL S #36",
+    "group": "S",
+    "alg": "U' R U R' U R U' R D R' U' R D' R2"
+  },
+  {
+    "id": "zbll-s-37",
+    "name": "ZBLL S #37",
+    "group": "S",
+    "alg": "U2 R U' R' U' R U' R' U2 R U R2 D' R U2 R' D R",
+    "alt": "R U' R F2 R' U2 R' U R U2 R' U R2 F2 R2"
+  },
+  {
+    "id": "zbll-s-38",
+    "name": "ZBLL S #38",
+    "group": "S",
+    "alg": "U L' U2 L U' R U' L2 U R' U' L2 U' L' U L",
+    "alt": "U F U R U' R' U R U' l U' R2 D' R U R' x"
+  },
+  {
+    "id": "zbll-s-39",
+    "name": "ZBLL S #39",
+    "group": "S",
+    "alg": "U2 R2 D' R U' R' D R U' R U R' U R"
+  },
+  {
+    "id": "zbll-s-40",
+    "name": "ZBLL S #40",
+    "group": "S",
+    "alg": "U R U2 L' R' U2 R U R' U2 L R U2 R'",
+    "alt": "U R U2 R' L' U2 R U R' U2 L R U2 R'"
+  },
+  {
+    "id": "zbll-s-41",
+    "name": "ZBLL S #41",
+    "group": "S",
+    "alg": "R' D' R U R' D R2 U' R' U R U R' U' R U2 R' U R U2 R'",
+    "alt": "U2 R U R' U' R' U' F2 U R F2 R' F2 R F2 U' F2"
+  },
+  {
+    "id": "zbll-s-42",
+    "name": "ZBLL S #42",
+    "group": "S",
+    "alg": "R U' R' U' R U R D R' U2 R D' R2 U R U2 R'",
+    "alt": "U L' U' L U' R U2 L' U' R' U2 L U' R U' R'"
+  },
+  {
+    "id": "zbll-s-43",
+    "name": "ZBLL S #43",
+    "group": "S",
+    "alg": "U' R' U2 R' D' R U R' D R U' R U R' U R",
+    "alt": "U R' B2 R U R U R' U2 R U R2 B2 R"
+  },
+  {
+    "id": "zbll-s-44",
+    "name": "ZBLL S #44",
+    "group": "S",
+    "alg": "U R' U' R U' R2 F' R U R U' R' F U2 R",
+    "alt": "U R' U' F2 U' R2 U R2 U F2 R2 U2 R'"
+  },
+  {
+    "id": "zbll-s-45",
+    "name": "ZBLL S #45",
+    "group": "S",
+    "alg": "U2 R U R' U R' D' R U R' D R U' R U2 R'",
+    "alt": "U R D' R2 U' F2 U' F2 R U2 R2 D R2"
+  },
+  {
+    "id": "zbll-s-46",
+    "name": "ZBLL S #46",
+    "group": "S",
+    "alg": "U2 R U2 R' U' R U R' U' R U R D R' U2 R D' R2",
+    "alt": "U2 R U2 R' U L' U2 R U R' U2 L U R U' R'"
+  },
+  {
+    "id": "zbll-s-47",
+    "name": "ZBLL S #47",
+    "group": "S",
+    "alg": "f R' F' R U2 R U2 R' U2 S'"
+  },
+  {
+    "id": "zbll-s-48",
+    "name": "ZBLL S #48",
+    "group": "S",
+    "alg": "U R' D' R U R' D R2 U R' U2 R U R'",
+    "alt": "U' L' U L U2 R U' L' U R2 U L U' R"
+  },
+  {
+    "id": "zbll-s-49",
+    "name": "ZBLL S #49",
+    "group": "S",
+    "alg": "R' D R' U R D' U R U' R' U' R2 U R U' R'",
+    "alt": "U' R' U' L U' R2 U L' R U' R2 U2 R' U' R2"
+  },
+  {
+    "id": "zbll-s-50",
+    "name": "ZBLL S #50",
+    "group": "S",
+    "alg": "U R' U2 R U R2 D' R U' R' D R U2 R"
+  },
+  {
+    "id": "zbll-s-51",
+    "name": "ZBLL S #51",
+    "group": "S",
+    "alg": "U2 R2 D' r U2 r' D R2 U R' U R",
+    "alt": "U2 L U2 L' U R' U2 L U' L' R U R' U R"
+  },
+  {
+    "id": "zbll-s-52",
+    "name": "ZBLL S #52",
+    "group": "S",
+    "alg": "R' U2 R U R' U R' D' R U2 R' D R U2 R",
+    "alt": "U R U' L U' R2 D' F2 D R2 U2 L' R'"
+  },
+  {
+    "id": "zbll-s-53",
+    "name": "ZBLL S #53",
+    "group": "S",
+    "alg": "L' R U R' U' L U2 R U2 R'",
+    "alt": "R L' U R' U' L U2 R U2 R'"
+  },
+  {
+    "id": "zbll-s-54",
+    "name": "ZBLL S #54",
+    "group": "S",
+    "alg": "U2 R2 D' R U2 R' D R2 U R' U R"
+  },
+  {
+    "id": "zbll-s-55",
+    "name": "ZBLL S #55",
+    "group": "S",
+    "alg": "R2 F R U R U' R' F' R U' R' U R",
+    "alt": "U z F' U' R' U2 R2 U2 R' U2 R' U' F z'"
+  },
+  {
+    "id": "zbll-s-56",
+    "name": "ZBLL S #56",
+    "group": "S",
+    "alg": "U R U R' U R' U' R' D' R U R' D R' U2 R'",
+    "alt": "U L U2 L' U2 R' U L U' L' R2 U2 R' U' R U' R'"
+  },
+  {
+    "id": "zbll-s-57",
+    "name": "ZBLL S #57",
+    "group": "S",
+    "alg": "U' R' U' F U' R2 U R2 U F' R U' R U' R'",
+    "alt": "U F R' U' R2 U' R2 U2 F R F' R U' R' F'"
+  },
+  {
+    "id": "zbll-s-58",
+    "name": "ZBLL S #58",
+    "group": "S",
+    "alg": "U2 R U R' U' R U R2 D' R U2 R' D R2 U2 R'",
+    "alt": "U L' R U2 R2 U' R2 U' R2 U' L U' R"
+  },
+  {
+    "id": "zbll-s-59",
+    "name": "ZBLL S #59",
+    "group": "S",
+    "alg": "R U R' U R U' R2 F' R U R U' R' F R U' R'"
+  },
+  {
+    "id": "zbll-s-60",
+    "name": "ZBLL S #60",
+    "group": "S",
+    "alg": "U2 R U R' U R2 D r' U2 r D' R2",
+    "alt": "U2 F R U R2 U' R2 U' R2 U2 R U R U R' F'"
+  },
+  {
+    "id": "zbll-s-61",
+    "name": "ZBLL S #61",
+    "group": "S",
+    "alg": "R' U R U2 R' U R2 D R' U R D' R'"
+  },
+  {
+    "id": "zbll-s-62",
+    "name": "ZBLL S #62",
+    "group": "S",
+    "alg": "U' R' U' R U R2 U' R' U' R U D' R U R' D R'"
+  },
+  {
+    "id": "zbll-s-63",
+    "name": "ZBLL S #63",
+    "group": "S",
+    "alg": "U2 R U R' U R2 D R' U2 R D' R2"
+  },
+  {
+    "id": "zbll-s-64",
+    "name": "ZBLL S #64",
+    "group": "S",
+    "alg": "U2 R' U2 R U2 L U' R' U L' R",
+    "alt": "L' U2 L U2 R U' L' U L R'"
+  },
+  {
+    "id": "zbll-s-65",
+    "name": "ZBLL S #65",
+    "group": "S",
+    "alg": "R U R' U' L U' R U L' U' R' U' R U2 R'",
+    "alt": "R U2 R D R' U2 R D' R' U R' U R U2 R'"
+  },
+  {
+    "id": "zbll-s-66",
+    "name": "ZBLL S #66",
+    "group": "S",
+    "alg": "R U R2 F' R U2 R U2 R' F R U' R'"
+  },
+  {
+    "id": "zbll-s-67",
+    "name": "ZBLL S #67",
+    "group": "S",
+    "alg": "U R U R' U' R U R2 D' R U R' D R U R U2 R'",
+    "alt": "U' R' U2 R' D R' U R D' R' U' R' U R' U R"
+  },
+  {
+    "id": "zbll-s-68",
+    "name": "ZBLL S #68",
+    "group": "S",
+    "alg": "F' R U R' U R U2 R' F U R U' R' U2 R U' R'",
+    "alt": "U' R' U' R U' R B' U R2 U R2 U' B U' R'"
+  },
+  {
+    "id": "zbll-s-69",
+    "name": "ZBLL S #69",
+    "group": "S",
+    "alg": "L' R U R' U' L U R U2 L' U R' U' L",
+    "alt": "U R' F R U R' U' R' F' D' R U R' D R2"
+  },
+  {
+    "id": "zbll-s-70",
+    "name": "ZBLL S #70",
+    "group": "S",
+    "alg": "U2 r' F2 R F' r U' R' U r' F r U2 R U2 R'"
+  },
+  {
+    "id": "zbll-s-71",
+    "name": "ZBLL S #71",
+    "group": "S",
+    "alg": "R' D R2 D' R2 U R2 D R2 D' R2 U' R'"
+  },
+  {
+    "id": "zbll-s-72",
+    "name": "ZBLL S #72",
+    "group": "S",
+    "alg": "U' R' U' R' D' R U' R' D R' U R2 U R U' R U' R'",
+    "alt": "U R U' L' U R' U2 L U R U' L' U M' x'"
+  },
+  {
+    "id": "zbll-t-1",
+    "name": "ZBLL T #1",
+    "group": "T",
+    "alg": "R U2 R' U' R U' R2 U2 R U R' U R",
+    "alt": "U R U2 R' U' R U' R2 U2 R U R' U R"
+  },
+  {
+    "id": "zbll-t-2",
+    "name": "ZBLL T #2",
+    "group": "T",
+    "alg": "U' R' U' R U' R' U2 R U R' U2 R U R' U R",
+    "alt": "U' R U' R' U2 R U R' U2 R U R' U R U' R'"
+  },
+  {
+    "id": "zbll-t-3",
+    "name": "ZBLL T #3",
+    "group": "T",
+    "alg": "R U2 R' U' R U' R' U R U R' U R U2 R'",
+    "alt": "U R U2 R' U' R U' R' U R U R' U R U2 R'"
+  },
+  {
+    "id": "zbll-t-4",
+    "name": "ZBLL T #4",
+    "group": "T",
+    "alg": "R U R2 U' R2 U' R2 U2 R U' R U' R'",
+    "alt": "U' R U R2 U' R2 U' R2 U2 R U' R U' R'"
+  },
+  {
+    "id": "zbll-t-5",
+    "name": "ZBLL T #5",
+    "group": "T",
+    "alg": "R U R' U' R2 D R' U2 R D' R2 U R U' R'",
+    "alt": "U' R U' R2 D' r U2 r' D R2 U R'"
+  },
+  {
+    "id": "zbll-t-6",
+    "name": "ZBLL T #6",
+    "group": "T",
+    "alg": "R' U R2 D r' U2 r D' R2 U' R",
+    "alt": "U R' U R2 D r' U2 r D' R2 U' R"
+  },
+  {
+    "id": "zbll-t-7",
+    "name": "ZBLL T #7",
+    "group": "T",
+    "alg": "U' R U2 R' U' R U r' F r U2 R' r' F r",
+    "alt": "U' R U R' U2 R' D' R U R' D R2 U' R' U R U' R'"
+  },
+  {
+    "id": "zbll-t-8",
+    "name": "ZBLL T #8",
+    "group": "T",
+    "alg": "R' U' R U2 R D R' U' R D' R2 U R U' R' U R",
+    "alt": "U R' U' R U2 R D R' U' R D' R2 U R U' R' U R"
+  },
+  {
+    "id": "zbll-t-9",
+    "name": "ZBLL T #9",
+    "group": "T",
+    "alg": "U' r U' r U2 R' F R U2 r2 F",
+    "alt": "U2 r U' r U2 R' F R U2 r2 F"
+  },
+  {
+    "id": "zbll-t-10",
+    "name": "ZBLL T #10",
+    "group": "T",
+    "alg": "U L' U2 R U2 R' U2 L U R U R' U' R U' R'",
+    "alt": "U R D R' U' R D' R' U' R' U R U' R' U R U R' U' R"
+  },
+  {
+    "id": "zbll-t-11",
+    "name": "ZBLL T #11",
+    "group": "T",
+    "alg": "R U R' U R U' R' U' L' U2 R U2 R' U2 L",
+    "alt": "U R U R' U R U' R' U' R' F2 R F2 L' U2 L"
+  },
+  {
+    "id": "zbll-t-12",
+    "name": "ZBLL T #12",
+    "group": "T",
+    "alg": "U' F R U R' U' R U' R' U' R U R' F'",
+    "alt": "U2 F R U R' U' R U' R' U' R U R' F'"
+  },
+  {
+    "id": "zbll-t-13",
+    "name": "ZBLL T #13",
+    "group": "T",
+    "alg": "R U R2 D' R U2 R' D R U2 R U R' U' R U' R'",
+    "alt": "R' U2 R' D' R U2 R' D R' U R' U R U2 R'"
+  },
+  {
+    "id": "zbll-t-14",
+    "name": "ZBLL T #14",
+    "group": "T",
+    "alg": "U' R U' R2 D' R U' R' D R U' R U R' U R U R'",
+    "alt": "U2 R U' R2 D' R U' R' D R U' R U R' U R U R'"
+  },
+  {
+    "id": "zbll-t-15",
+    "name": "ZBLL T #15",
+    "group": "T",
+    "alg": "R' U R2 D R' U R D' R' U R' U' R U' R' U' R",
+    "alt": "U R' U R2 D R' U R D' R' U R' U' R U' R' U' R"
+  },
+  {
+    "id": "zbll-t-16",
+    "name": "ZBLL T #16",
+    "group": "T",
+    "alg": "U R' U' R U' F U' R' U R U F' R' U R",
+    "alt": "U2 R' U' R U' F U' R' U R U F' R' U R"
+  },
+  {
+    "id": "zbll-t-17",
+    "name": "ZBLL T #17",
+    "group": "T",
+    "alg": "U R U R' U R U R' U2 L R U' R' U L'",
+    "alt": "U2 R U R' U R U R' U2 L R U' R' U L'"
+  },
+  {
+    "id": "zbll-t-18",
+    "name": "ZBLL T #18",
+    "group": "T",
+    "alg": "R U' R' U' R U R D R' U2 R D' R' U' R'",
+    "alt": "U' R U' R' U' R U R D R' U2 R D' R' U' R'"
+  },
+  {
+    "id": "zbll-t-19",
+    "name": "ZBLL T #19",
+    "group": "T",
+    "alg": "U2 F R U R' U' R' F' U2 R U R U' R2 U2 R",
+    "alt": "U M U' r U R' U' R' F R F' r' R U M'"
+  },
+  {
+    "id": "zbll-t-20",
+    "name": "ZBLL T #20",
+    "group": "T",
+    "alg": "U R U R' U' R' F' R U2 R U2 R' F",
+    "alt": "U2 R U R' U' R' F' R U2 R U2 R' F"
+  },
+  {
+    "id": "zbll-t-21",
+    "name": "ZBLL T #21",
+    "group": "T",
+    "alg": "U F U R U2 R' U R U R' F'",
+    "alt": "U2 F U R U2 R' U R U R' F'"
+  },
+  {
+    "id": "zbll-t-22",
+    "name": "ZBLL T #22",
+    "group": "T",
+    "alg": "R' U2 R F U' R' U R U F' R' U R",
+    "alt": "U R' U2 R F U' R' U R U F' R' U R"
+  },
+  {
+    "id": "zbll-t-23",
+    "name": "ZBLL T #23",
+    "group": "T",
+    "alg": "R' U R U R' U' R' D' R U2 R' D R U R",
+    "alt": "U' R' U R U R' U' R' D' R U2 R' D R U R"
+  },
+  {
+    "id": "zbll-t-24",
+    "name": "ZBLL T #24",
+    "group": "T",
+    "alg": "R' U R U2 R' U' R U' R U R' U' R' U' R U R U' R'",
+    "alt": "U2 R U2 R2 U' R2 U' R2 U2 R U2 R U R' U R U2 R'"
+  },
+  {
+    "id": "zbll-t-25",
+    "name": "ZBLL T #25",
+    "group": "T",
+    "alg": "U2 R' U2 R U R' U R2 U2 R' U' R U' R'"
+  },
+  {
+    "id": "zbll-t-26",
+    "name": "ZBLL T #26",
+    "group": "T",
+    "alg": "R' U R U2 R' U' R U2 R' U' R U' R' U R"
+  },
+  {
+    "id": "zbll-t-27",
+    "name": "ZBLL T #27",
+    "group": "T",
+    "alg": "U' R' U' R U' R' U R U' R U R2 U R2 U2 R'",
+    "alt": "R' U R2 U R' U R' U' R U' R' U' R U R U' R'"
+  },
+  {
+    "id": "zbll-t-28",
+    "name": "ZBLL T #28",
+    "group": "T",
+    "alg": "U' R U R' U R U' R' U R' U' R2 U' R2 U2 R"
+  },
+  {
+    "id": "zbll-t-29",
+    "name": "ZBLL T #29",
+    "group": "T",
+    "alg": "U2 R' U2 R U R' U R U' R' U' R U' R' U2 R"
+  },
+  {
+    "id": "zbll-t-30",
+    "name": "ZBLL T #30",
+    "group": "T",
+    "alg": "U' R' U' R2 U R2 U R2 U2 R' U R' U R"
+  },
+  {
+    "id": "zbll-t-31",
+    "name": "ZBLL T #31",
+    "group": "T",
+    "alg": "U R' U' R U' R' U' R2 D r' U2 r D' R2 U' R",
+    "alt": "U' R' U' R U' R' U' R2 D r' U2 r D' R2 U' R"
+  },
+  {
+    "id": "zbll-t-32",
+    "name": "ZBLL T #32",
+    "group": "T",
+    "alg": "R' U' R U R2 D' R U2 R' D R2 U2 R' U2 R"
+  },
+  {
+    "id": "zbll-t-33",
+    "name": "ZBLL T #33",
+    "group": "T",
+    "alg": "U R U R' U' R U R2 D' R U' R' D R U2 R U' R'"
+  },
+  {
+    "id": "zbll-t-34",
+    "name": "ZBLL T #34",
+    "group": "T",
+    "alg": "U R' D' R U' R' D R U' R U' R' U R U' R' U' R U R'"
+  },
+  {
+    "id": "zbll-t-35",
+    "name": "ZBLL T #35",
+    "group": "T",
+    "alg": "R U' R' U R U R' U' R U R' U R' D' R U R' D R"
+  },
+  {
+    "id": "zbll-t-36",
+    "name": "ZBLL T #36",
+    "group": "T",
+    "alg": "U R U R D R' U R D' R' U L' U R' U' L"
+  },
+  {
+    "id": "zbll-t-37",
+    "name": "ZBLL T #37",
+    "group": "T",
+    "alg": "R' F R U R' U' R' F' R2 U' R' U2 R",
+    "alt": "R' U2 R U R2 F R U R U' R' F' R"
+  },
+  {
+    "id": "zbll-t-38",
+    "name": "ZBLL T #38",
+    "group": "T",
+    "alg": "U2 R' U' R2 U R' F' R U R' U' R' F R2 U' R' U' R' U R"
+  },
+  {
+    "id": "zbll-t-39",
+    "name": "ZBLL T #39",
+    "group": "T",
+    "alg": "U' R' U' R' D' R U R' D R U2 R U R' U R"
+  },
+  {
+    "id": "zbll-t-40",
+    "name": "ZBLL T #40",
+    "group": "T",
+    "alg": "R' U' R y R U R' U' R l U' R' U l'",
+    "alt": "R' U' R B U B' R B' R' B2 U' B'"
+  },
+  {
+    "id": "zbll-t-41",
+    "name": "ZBLL T #41",
+    "group": "T",
+    "alg": "F U' R' U2 R U F' R' U' R U R' U R"
+  },
+  {
+    "id": "zbll-t-42",
+    "name": "ZBLL T #42",
+    "group": "T",
+    "alg": "U2 R' U' R U' R' U R F U' R' U2 R U F'"
+  },
+  {
+    "id": "zbll-t-43",
+    "name": "ZBLL T #43",
+    "group": "T",
+    "alg": "R' U2 R U R' U R F U R U2 R' U R U R' F'"
+  },
+  {
+    "id": "zbll-t-44",
+    "name": "ZBLL T #44",
+    "group": "T",
+    "alg": "r' U' l' U2 R U' R' U2 l R U' R' U2 r"
+  },
+  {
+    "id": "zbll-t-45",
+    "name": "ZBLL T #45",
+    "group": "T",
+    "alg": "U' l' U2 R' D2 R U2 R' D2 R2 x'",
+    "alt": "U l' U2 R' D2 R U2 R' D2 R2 x'"
+  },
+  {
+    "id": "zbll-t-46",
+    "name": "ZBLL T #46",
+    "group": "T",
+    "alg": "R' U2 R U' R' F R U R' U' R' F' R U' R",
+    "alt": "U2 R' U2 R U' R' F R U R' U' R' F' R U' R"
+  },
+  {
+    "id": "zbll-t-47",
+    "name": "ZBLL T #47",
+    "group": "T",
+    "alg": "U2 R U2 R D R' U2 R D' R U' R U' R' U2 R"
+  },
+  {
+    "id": "zbll-t-48",
+    "name": "ZBLL T #48",
+    "group": "T",
+    "alg": "R' D' R U R' D R U2 R U2 R' U R U R'"
+  },
+  {
+    "id": "zbll-t-49",
+    "name": "ZBLL T #49",
+    "group": "T",
+    "alg": "U R' U' R' D' R U R' D R U' R U' R' U2 R"
+  },
+  {
+    "id": "zbll-t-50",
+    "name": "ZBLL T #50",
+    "group": "T",
+    "alg": "R' D' R U R' D R2 U R' U2 R U' R' U' R U' R'"
+  },
+  {
+    "id": "zbll-t-51",
+    "name": "ZBLL T #51",
+    "group": "T",
+    "alg": "U' R U R' U2 R U' R' U2 R U' R2 F' R U R U' R' F"
+  },
+  {
+    "id": "zbll-t-52",
+    "name": "ZBLL T #52",
+    "group": "T",
+    "alg": "R U R D R' U' R D' R2",
+    "alt": "r U R' U' r' F R F'"
+  },
+  {
+    "id": "zbll-t-53",
+    "name": "ZBLL T #53",
+    "group": "T",
+    "alg": "U' R U2 R' U2 R' F R U R U' R' F'"
+  },
+  {
+    "id": "zbll-t-54",
+    "name": "ZBLL T #54",
+    "group": "T",
+    "alg": "U2 R2 B2 R' U2 R' U2 R B2 R' U R U' R'"
+  },
+  {
+    "id": "zbll-t-55",
+    "name": "ZBLL T #55",
+    "group": "T",
+    "alg": "U' R' D' R U R' D R2 U' R' U R U R' U' R U R'"
+  },
+  {
+    "id": "zbll-t-56",
+    "name": "ZBLL T #56",
+    "group": "T",
+    "alg": "U' F' U' r' F2 r U' r' F' r F"
+  },
+  {
+    "id": "zbll-t-57",
+    "name": "ZBLL T #57",
+    "group": "T",
+    "alg": "U' R U R' U' R U' R' L U' R U R' L'"
+  },
+  {
+    "id": "zbll-t-58",
+    "name": "ZBLL T #58",
+    "group": "T",
+    "alg": "U' R' U2 R U2 R' U R U' L U' R' U L' U R",
+    "alt": "R' U' R U' R2 F' R U R U' R' F U R U' R' U2 R"
+  },
+  {
+    "id": "zbll-t-59",
+    "name": "ZBLL T #59",
+    "group": "T",
+    "alg": "U R' U' R U R' U' R2 D R' U2 R D' R' U R' U R"
+  },
+  {
+    "id": "zbll-t-60",
+    "name": "ZBLL T #60",
+    "group": "T",
+    "alg": "U2 R U R D R' U2 R D' R' U' R' U R U' R' U' R U' R'"
+  },
+  {
+    "id": "zbll-t-61",
+    "name": "ZBLL T #61",
+    "group": "T",
+    "alg": "x' U' R' D R U R' D' R x",
+    "alt": "U2 x' R U R' D R U' R' D' x"
+  },
+  {
+    "id": "zbll-t-62",
+    "name": "ZBLL T #62",
+    "group": "T",
+    "alg": "R2 F2 R U2 R U2 R' F2 R U' R' U R"
+  },
+  {
+    "id": "zbll-t-63",
+    "name": "ZBLL T #63",
+    "group": "T",
+    "alg": "U' R D R' U' R D' R2 U R U' R' U' R U R' U' R"
+  },
+  {
+    "id": "zbll-t-64",
+    "name": "ZBLL T #64",
+    "group": "T",
+    "alg": "R U R' U' R U' R' U' F R U R' U' R' F' R"
+  },
+  {
+    "id": "zbll-t-65",
+    "name": "ZBLL T #65",
+    "group": "T",
+    "alg": "U F R U R' U' R U R' U' F' R U R' U' R' F R F'"
+  },
+  {
+    "id": "zbll-t-66",
+    "name": "ZBLL T #66",
+    "group": "T",
+    "alg": "U R U R' U' R U R2 D' R U2 R' D R U' R U' R'"
+  },
+  {
+    "id": "zbll-t-67",
+    "name": "ZBLL T #67",
+    "group": "T",
+    "alg": "U R' U2 R2 U R' U' R' U2 F' R U2 R U2 R' F"
+  },
+  {
+    "id": "zbll-t-68",
+    "name": "ZBLL T #68",
+    "group": "T",
+    "alg": "U' R U R' U R U2 R' U2 R' U' R U' R' U2 R",
+    "alt": "U R U R' U R U2 R' U2 R' U' R U' R' U2 R"
+  },
+  {
+    "id": "zbll-t-69",
+    "name": "ZBLL T #69",
+    "group": "T",
+    "alg": "U R U R' U R U R2 D' r U2 r' D R2 U R'"
+  },
+  {
+    "id": "zbll-t-70",
+    "name": "ZBLL T #70",
+    "group": "T",
+    "alg": "U2 R2 F R U R' U' R' F' R' U' R2 U2 R U2 R"
+  },
+  {
+    "id": "zbll-t-71",
+    "name": "ZBLL T #71",
+    "group": "T",
+    "alg": "U2 R' U R U2 R' L' U R U' L",
+    "alt": "R' U R U2 L' R' U R U' L"
+  },
+  {
+    "id": "zbll-t-72",
+    "name": "ZBLL T #72",
+    "group": "T",
+    "alg": "U R' U' R U' R' U' R U2 L' R' U R U' L"
+  },
+  {
+    "id": "zbll-u-1",
+    "name": "ZBLL U #1",
+    "group": "U",
+    "alg": "R' U' R U' R' U2 R2 U R' U R U2 R'"
+  },
+  {
+    "id": "zbll-u-2",
+    "name": "ZBLL U #2",
+    "group": "U",
+    "alg": "U' R U R' U' R U' R' U2 R U' R' U2 R U R'"
+  },
+  {
+    "id": "zbll-u-3",
+    "name": "ZBLL U #3",
+    "group": "U",
+    "alg": "U R U2 R2 U' R2 U' R' U R' U' R U R' U R"
+  },
+  {
+    "id": "zbll-u-4",
+    "name": "ZBLL U #4",
+    "group": "U",
+    "alg": "R' U' R U' R U R' U R U2 R' U2 R' U2 R",
+    "alt": "R' U' R U' R U2 R2 U' R2 U' R2 U R"
+  },
+  {
+    "id": "zbll-u-5",
+    "name": "ZBLL U #5",
+    "group": "U",
+    "alg": "R U R' L' U2 R U' R' U' R U' M' x'",
+    "alt": "R U R' U L' U R U' M' x' U' R U' R'"
+  },
+  {
+    "id": "zbll-u-6",
+    "name": "ZBLL U #6",
+    "group": "U",
+    "alg": "R U' R' U' R U R D R' U R D' R2"
+  },
+  {
+    "id": "zbll-u-7",
+    "name": "ZBLL U #7",
+    "group": "U",
+    "alg": "U2 R' U R U R' U' R' D' R U' R' D R2"
+  },
+  {
+    "id": "zbll-u-8",
+    "name": "ZBLL U #8",
+    "group": "U",
+    "alg": "U' R' U2 R F U' R' U R U R' U R U' F'"
+  },
+  {
+    "id": "zbll-u-9",
+    "name": "ZBLL U #9",
+    "group": "U",
+    "alg": "F U R U2 R2 U2 R U R' U R U2 R U R' F'",
+    "alt": "M U' M' F R U R' U' F' M U M'"
+  },
+  {
+    "id": "zbll-u-10",
+    "name": "ZBLL U #10",
+    "group": "U",
+    "alg": "R' F R U' R' U' R U R' F' R U R' U' R' F R F' R",
+    "alt": "R2 D R' U2 R D' R2 U' R U2 L' U R' U' L"
+  },
+  {
+    "id": "zbll-u-11",
+    "name": "ZBLL U #11",
+    "group": "U",
+    "alg": "U' r U R' U' r' F R2 U' R' U' R U2 R' U' F'"
+  },
+  {
+    "id": "zbll-u-12",
+    "name": "ZBLL U #12",
+    "group": "U",
+    "alg": "U F U R U2 R' U R U R2 F' r U R U' r'"
+  },
+  {
+    "id": "zbll-u-13",
+    "name": "ZBLL U #13",
+    "group": "U",
+    "alg": "U' R' U' R F R2 D' R U R' D R2 U' F'"
+  },
+  {
+    "id": "zbll-u-14",
+    "name": "ZBLL U #14",
+    "group": "U",
+    "alg": "U' r U R' U' r' F R U R' U' R F' R' U R",
+    "alt": "U' F U R2 D' R U' R' D R2 F' R' U R"
+  },
+  {
+    "id": "zbll-u-15",
+    "name": "ZBLL U #15",
+    "group": "U",
+    "alg": "F R U' R' U R U R' U R U' R' F'"
+  },
+  {
+    "id": "zbll-u-16",
+    "name": "ZBLL U #16",
+    "group": "U",
+    "alg": "U F' R U R' U' R' F R2 U R' U2 R U R' U2 R U' R'"
+  },
+  {
+    "id": "zbll-u-17",
+    "name": "ZBLL U #17",
+    "group": "U",
+    "alg": "R U R' U R U' R' U2 R' D' R U2 R' D R2 U' R'"
+  },
+  {
+    "id": "zbll-u-18",
+    "name": "ZBLL U #18",
+    "group": "U",
+    "alg": "U' R U' R' U' R U' R' U R' D' R U R' D R2 U R'"
+  },
+  {
+    "id": "zbll-u-19",
+    "name": "ZBLL U #19",
+    "group": "U",
+    "alg": "U' R' U R U R' U R U' R D R' U' R D' R2 U' R"
+  },
+  {
+    "id": "zbll-u-20",
+    "name": "ZBLL U #20",
+    "group": "U",
+    "alg": "R' U' R U2 R' F' R U R' U' R' F R2 U2 R' U R"
+  },
+  {
+    "id": "zbll-u-21",
+    "name": "ZBLL U #21",
+    "group": "U",
+    "alg": "R2 D' R U2 R' D R U2 R",
+    "alt": "U2 R2 D' R U2 R' D R U2 R"
+  },
+  {
+    "id": "zbll-u-22",
+    "name": "ZBLL U #22",
+    "group": "U",
+    "alg": "R2 D' r U2 r' D R U2 R",
+    "alt": "U2 R2 D' r U2 r' D R U2 R"
+  },
+  {
+    "id": "zbll-u-23",
+    "name": "ZBLL U #23",
+    "group": "U",
+    "alg": "U' R2 F' R U2 R U2 R' F U' R U R' U' R",
+    "alt": "U R U L' U R' U' L U' R U R' U R U' R'"
+  },
+  {
+    "id": "zbll-u-24",
+    "name": "ZBLL U #24",
+    "group": "U",
+    "alg": "U' R' U2 R2 D R' U2 R D' R2 U R U2 R' U2 R",
+    "alt": "U F U R U2 R' U R U2 R2 F R F' R U' R' F'"
+  },
+  {
+    "id": "zbll-u-25",
+    "name": "ZBLL U #25",
+    "group": "U",
+    "alg": "U' R U R' U2 F2 R U2 R' U2 R' F2 R2 U R'",
+    "alt": "F U R U' R D R' U' R D' R2 U R U R' F'"
+  },
+  {
+    "id": "zbll-u-26",
+    "name": "ZBLL U #26",
+    "group": "U",
+    "alg": "U' R' U R U' R' U' R U2 R D R' U' R D' R2 U' R"
+  },
+  {
+    "id": "zbll-u-27",
+    "name": "ZBLL U #27",
+    "group": "U",
+    "alg": "R U' R' U' R U2 R' U' R' D' R U2 R' D R"
+  },
+  {
+    "id": "zbll-u-28",
+    "name": "ZBLL U #28",
+    "group": "U",
+    "alg": "R' U' R U R U R' U' R' U F R U R U' R' F'"
+  },
+  {
+    "id": "zbll-u-29",
+    "name": "ZBLL U #29",
+    "group": "U",
+    "alg": "U' R U R' U R U' R' U F' R U2 R' U2 R' F R",
+    "alt": "U R' U' L U' R U L' U R' U' R U' R' U R"
+  },
+  {
+    "id": "zbll-u-30",
+    "name": "ZBLL U #30",
+    "group": "U",
+    "alg": "U' R U' R' U R U R' U2 R' D' R U R' D R2 U R'"
+  },
+  {
+    "id": "zbll-u-31",
+    "name": "ZBLL U #31",
+    "group": "U",
+    "alg": "U R U2 R' U' R U' R' U2 R' U2 R U R' U R",
+    "alt": "U' R U2 R' U' R U' R' U2 R' U2 R U R' U R"
+  },
+  {
+    "id": "zbll-u-32",
+    "name": "ZBLL U #32",
+    "group": "U",
+    "alg": "R U R' U' R U' R U2 R2 U' R U R' U' R2 U' R2"
+  },
+  {
+    "id": "zbll-u-33",
+    "name": "ZBLL U #33",
+    "group": "U",
+    "alg": "U2 R U R' U R U2 R2 U' R U' R' U2 R"
+  },
+  {
+    "id": "zbll-u-34",
+    "name": "ZBLL U #34",
+    "group": "U",
+    "alg": "U' R' U' R U R' U R U2 R' U R U2 R' U' R"
+  },
+  {
+    "id": "zbll-u-35",
+    "name": "ZBLL U #35",
+    "group": "U",
+    "alg": "U R' U2 R2 U R2 U R U' R U R' U' R U' R'"
+  },
+  {
+    "id": "zbll-u-36",
+    "name": "ZBLL U #36",
+    "group": "U",
+    "alg": "U R' U2 R U R' U R U R' U' R U' R' U2 R"
+  },
+  {
+    "id": "zbll-u-37",
+    "name": "ZBLL U #37",
+    "group": "U",
+    "alg": "U R U2 R' U' R U' R' U' R U R' U R U2 R'"
+  },
+  {
+    "id": "zbll-u-38",
+    "name": "ZBLL U #38",
+    "group": "U",
+    "alg": "U2 R U R' U R' U' R U' R' U2 R U2 R U2 R'",
+    "alt": "U2 R U R' U R' U2 R2 U R2 U R2 U' R'"
+  },
+  {
+    "id": "zbll-u-39",
+    "name": "ZBLL U #39",
+    "group": "U",
+    "alg": "R' U' R U' F U' R' U R U R' U R U' F'",
+    "alt": "U2 R' U' R U' F U' R' U R U R' U R U' F'"
+  },
+  {
+    "id": "zbll-u-40",
+    "name": "ZBLL U #40",
+    "group": "U",
+    "alg": "U' R U2 R2 F R F' M' U' R U' R' U M"
+  },
+  {
+    "id": "zbll-u-41",
+    "name": "ZBLL U #41",
+    "group": "U",
+    "alg": "U2 R2 D R' U' R D' R' U' R' U R U R'"
+  },
+  {
+    "id": "zbll-u-42",
+    "name": "ZBLL U #42",
+    "group": "U",
+    "alg": "R' U2 R F U' R' U' R U F'",
+    "alt": "R2 D' R U R' D R U R U' R' U' R"
+  },
+  {
+    "id": "zbll-u-43",
+    "name": "ZBLL U #43",
+    "group": "U",
+    "alg": "U' F R U R' U' R U R' U' F' U' R' F' U' F U R"
+  },
+  {
+    "id": "zbll-u-44",
+    "name": "ZBLL U #44",
+    "group": "U",
+    "alg": "F R U' R' U' R U2 R' U' R U' R' U' R U2 R' U' F'"
+  },
+  {
+    "id": "zbll-u-45",
+    "name": "ZBLL U #45",
+    "group": "U",
+    "alg": "U r' U' R' F R U r F R U' R' F'"
+  },
+  {
+    "id": "zbll-u-46",
+    "name": "ZBLL U #46",
+    "group": "U",
+    "alg": "U' F2 R U' R' U' R U R' F' R U R' U' R' F R F2",
+    "alt": "U F2 R U' R' U' R U R' F' R U R' U' R' F R F2"
+  },
+  {
+    "id": "zbll-u-47",
+    "name": "ZBLL U #47",
+    "group": "U",
+    "alg": "R U' R' U R U' L U r' F U2 R U2 R2 x"
+  },
+  {
+    "id": "zbll-u-48",
+    "name": "ZBLL U #48",
+    "group": "U",
+    "alg": "U R' U R U R' F' R U R' U' R' F R2 U' R' U2 R U' R' U2 R"
+  },
+  {
+    "id": "zbll-u-49",
+    "name": "ZBLL U #49",
+    "group": "U",
+    "alg": "U R U' L U L' U R' U' l U2 R U2 R2 x"
+  },
+  {
+    "id": "zbll-u-50",
+    "name": "ZBLL U #50",
+    "group": "U",
+    "alg": "U R' U L' U' L U' R U l' U2 R' U2 R2 x'"
+  },
+  {
+    "id": "zbll-u-51",
+    "name": "ZBLL U #51",
+    "group": "U",
+    "alg": "F R U R U2 R' U' R U' R' U2 R' U2 R U' R' U' F'"
+  },
+  {
+    "id": "zbll-u-52",
+    "name": "ZBLL U #52",
+    "group": "U",
+    "alg": "U' R U2 R' U2 R' F R U R U2 R' U' R U2 R' U' F'"
+  },
+  {
+    "id": "zbll-u-53",
+    "name": "ZBLL U #53",
+    "group": "U",
+    "alg": "x R2 U2 R' D2 R U2 R' D2 R' x'",
+    "alt": "U2 x' R2 D2 R' U2 R D2 R' U2 R' x"
+  },
+  {
+    "id": "zbll-u-54",
+    "name": "ZBLL U #54",
+    "group": "U",
+    "alg": "R' D U R D R' U2 R D' R' U D' R",
+    "alt": "x R2 D2 R U2 R' D2 R U2 R x'"
+  },
+  {
+    "id": "zbll-u-55",
+    "name": "ZBLL U #55",
+    "group": "U",
+    "alg": "U' R' U2 R U R' U R' D R' U2 R D' R' U2 R'"
+  },
+  {
+    "id": "zbll-u-56",
+    "name": "ZBLL U #56",
+    "group": "U",
+    "alg": "R' U2 R U R' U R' D' R U' R' D R U R"
+  },
+  {
+    "id": "zbll-u-57",
+    "name": "ZBLL U #57",
+    "group": "U",
+    "alg": "R U' R' U' R U2 R' U2 R' D' R U' R' D R"
+  },
+  {
+    "id": "zbll-u-58",
+    "name": "ZBLL U #58",
+    "group": "U",
+    "alg": "U2 R U R' U R U R' U2 R U' R2 D' R U' R' D R"
+  },
+  {
+    "id": "zbll-u-59",
+    "name": "ZBLL U #59",
+    "group": "U",
+    "alg": "R U' R' D R' U' R D' R2 U R' U' R' U2 R'"
+  },
+  {
+    "id": "zbll-u-60",
+    "name": "ZBLL U #60",
+    "group": "U",
+    "alg": "U2 R U R' U R U2 R2 U z U R' D R U' z'"
+  },
+  {
+    "id": "zbll-u-61",
+    "name": "ZBLL U #61",
+    "group": "U",
+    "alg": "U R2 D' R U' R' D R2 U' R' U2 R"
+  },
+  {
+    "id": "zbll-u-62",
+    "name": "ZBLL U #62",
+    "group": "U",
+    "alg": "U' R' U R U R' U2 R U2 y R U' R' U2 R U' R'"
+  },
+  {
+    "id": "zbll-u-63",
+    "name": "ZBLL U #63",
+    "group": "U",
+    "alg": "U' R2 D R' U R D' R2 U' R U' R' U2 R U' R' U2 R U R'"
+  },
+  {
+    "id": "zbll-u-64",
+    "name": "ZBLL U #64",
+    "group": "U",
+    "alg": "U' R' U2 R' D' R U2 R' D R U2 R U R' U R"
+  },
+  {
+    "id": "zbll-u-65",
+    "name": "ZBLL U #65",
+    "group": "U",
+    "alg": "R2 D r' U2 r D' R' U2 R'",
+    "alt": "R' U2 R U2 F U' R' U R U F'"
+  },
+  {
+    "id": "zbll-u-66",
+    "name": "ZBLL U #66",
+    "group": "U",
+    "alg": "R2 D R' U2 R D' R' U2 R'",
+    "alt": "U2 R2 D R' U2 R D' R' U2 R'"
+  },
+  {
+    "id": "zbll-u-67",
+    "name": "ZBLL U #67",
+    "group": "U",
+    "alg": "U R U R2 D' R U R' D R2 U2 R'"
+  },
+  {
+    "id": "zbll-u-68",
+    "name": "ZBLL U #68",
+    "group": "U",
+    "alg": "U' R U' R' U' R U2 R' U2 y' R' U R U2 R' U R"
+  },
+  {
+    "id": "zbll-u-69",
+    "name": "ZBLL U #69",
+    "group": "U",
+    "alg": "U R' U R' U' D' R U' R' U2 R U' R' D R U' R"
+  },
+  {
+    "id": "zbll-u-70",
+    "name": "ZBLL U #70",
+    "group": "U",
+    "alg": "U' R' U' R U R' U R U2 F R' U R U' F' R' U2 R"
+  },
+  {
+    "id": "zbll-u-71",
+    "name": "ZBLL U #71",
+    "group": "U",
+    "alg": "U R U R' U R U' R' U R U' R' U' L' U R U' R' L"
+  },
+  {
+    "id": "zbll-u-72",
+    "name": "ZBLL U #72",
+    "group": "U",
+    "alg": "U' R U2 R D R' U2 R D' R' U2 R' U' R U' R'"
+  }
+]

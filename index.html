@@ -1,0 +1,143 @@
+﻿<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SmartCube Trainer — GAN i4</title>
+  </head>
+  <body>
+    <div id="app">
+      <header class="topbar">
+        <div class="brand">
+          <span class="dot" id="bt-dot"></span>
+          <h1>SmartCube Trainer</h1>
+          <span class="badge" id="bt-status">Disconnected</span>
+          <span class="badge muted" id="battery-badge">--%</span>
+          <span class="badge muted" id="solver-badge">Solver: Loading...</span>
+        </div>
+
+        <div class="controls">
+          <input id="mac-input" type="text" value="DC:32:62:F7:3D:85" title="GAN i4 MAC Address" />
+          <button id="connect-btn" class="primary">Connect GAN i4</button>
+          <button id="reset-solved-btn" class="accent" title="Tell GAN i4 that the cube is physically solved right now">Reset Cube to Solved</button>
+          <button id="recenter-gyro-btn" title="Set current cube angle as front">Recenter Gyro</button>
+        </div>
+      </header>
+
+      <nav class="mode-bar">
+        <div class="tabs" id="mode-tabs">
+          <button data-mode="xcross" class="active">XCross</button>
+          <button data-mode="zbls">ZBLS</button>
+          <button data-mode="oll">OLL</button>
+          <button data-mode="pll">PLL</button>
+          <button data-mode="zbll">ZBLL</button>
+        </div>
+
+        <div class="toggles">
+          <label>
+            Orientation:
+            <select id="orientation-select">
+              <option value="white-bottom" selected>White Bottom · Yellow Top (Green Front)</option>
+              <option value="white-top">Yellow Bottom · White Top (Green Front)</option>
+            </select>
+          </label>
+          <label class="chk"><input type="checkbox" id="gyro-toggle" checked /> Gyro</label>
+          <label class="chk"><input type="checkbox" id="autonext-toggle" checked /> Auto-Chain</label>
+          <label class="chk"><input type="checkbox" id="cn-toggle" /> Full CN</label>
+          <label class="chk"><input type="checkbox" id="auf-toggle" /> Strict AUF</label>
+        </div>
+      </nav>
+
+      <div class="xcross-bar" id="xcross-bar">
+        <div class="xc-group">
+          <span>XCross Moves:</span>
+          <div class="pill-row" id="depth-pills">
+            <button data-depth="1">1</button>
+            <button data-depth="2">2</button>
+            <button data-depth="3">3</button>
+            <button data-depth="4">4</button>
+            <button data-depth="5" class="active">5</button>
+            <button data-depth="6">6</button>
+            <button data-depth="7">7</button>
+            <button data-depth="8">8</button>
+          </div>
+        </div>
+        <div class="xc-group">
+          <span>Target F2L Slot:</span>
+          <div class="pill-row" id="slot-pills">
+            <button data-slot="BL">Back Left</button>
+            <button data-slot="BR">Back Right</button>
+            <button data-slot="FL">Front Left</button>
+            <button data-slot="FR" class="active">Front Right</button>
+            <button data-slot="ANY">Any</button>
+          </div>
+        </div>
+      </div>
+
+            <div class="xcross-bar hidden" id="subset-bar">
+        <div class="xc-group">
+          <span id="subset-label">Subsets:</span>
+          <div class="pill-row" id="subset-pills"></div>
+        </div>
+        <div class="xc-group">
+          <span class="badge ready" id="active-count-badge">0 cases</span>
+          <button id="subset-all-btn">All</button>
+        </div>
+      </div>
+      <main class="workspace">
+        <section class="stage-card">
+          <div class="case-header">
+            <div>
+              <span class="case-group" id="case-group">XCROSS · 5 MOVES · FR</span>
+              <h2 id="case-name">Preparing...</h2>
+            </div>
+            <div class="stage-actions">
+              <button id="next-case-btn">Next Chained Case (Space)</button>
+              <button id="hint-btn">Show Reference</button>
+            </div>
+          </div>
+
+          <div class="ref-banner" id="ref-banner"></div>`n          <div class="scramble-bar" id="scramble-bar"></div>
+          <div class="hint-bar hidden" id="hint-bar"></div>
+
+          <div class="cube-stage">
+            <div id="cube-mount"></div>
+            <div class="timer-panel">
+              <div class="phase-pill" id="phase-pill">SCRAMBLE</div>
+              <div class="timer-display" id="timer-display">0.00</div>
+              <div class="metrics-row">
+                <div><span>Recog</span><strong id="m-recog">—</strong></div>
+                <div><span>Exec</span><strong id="m-exec">—</strong></div>
+                <div><span>Moves</span><strong id="m-moves">0</strong></div>
+                <div><span>TPS</span><strong id="m-tps">—</strong></div>
+              </div>
+              <div class="live-alg" id="live-alg">Waiting for turns...</div>
+            </div>
+          </div>
+
+          <div class="sim-bar">
+            <span>Test without cube:</span>
+            <button data-sim="U">U</button><button data-sim="U'">U'</button>
+            <button data-sim="R">R</button><button data-sim="R'">R'</button>
+            <button data-sim="F">F</button><button data-sim="F'">F'</button>
+            <button data-sim="D">D</button><button data-sim="D'">D'</button>
+            <button data-sim="L">L</button><button data-sim="L'">L'</button>
+            <button data-sim="B">B</button><button data-sim="B'">B'</button>
+            <button id="auto-scramble-btn" class="accent">Instant Scramble (Sim)</button>
+          </div>
+        </section>
+
+        <aside class="history-card">
+          <h3>Session Log</h3>
+          <div id="history-list" class="history-list">
+            <p class="empty">Complete a rep to see Recognition / Execution splits here.</p>
+          </div>
+        </aside>
+      </main>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
+
+
+

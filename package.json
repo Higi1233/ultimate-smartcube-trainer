@@ -1,0 +1,27 @@
+{
+  "name": "smartcube-trainer",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "@types/three": "^0.188.0",
+    "@vitejs/devtools": "^0.9.2",
+    "@vitejs/devtools-rolldown": "^0.9.2",
+    "@vitejs/devtools-vite": "^0.9.2",
+    "typescript": "~7.1.2",
+    "vite": "^8.4.5"
+  },
+  "dependencies": {
+    "cubejs": "^1.3.2",
+    "cubing": "^0.66.1",
+    "gan-web-bluetooth": "^3.0.2",
+    "rxjs": "^7.8.2",
+    "smartcube-web-bluetooth": "github:poliva/smartcube-web-bluetooth",
+    "three": "^0.188.0"
+  }
+}
