@@ -18,6 +18,7 @@ import { CASE_BANK, getGroupsForMode, type TrainerCase } from './cube/cases';
 import { generateXCross, type TargetSlotOption } from './cube/xcrossGen';
 import { SmartCube3D } from './cube/cube3d';
 import { soundFX } from './cube/audio';
+import { syncWakeLock, triggerHaptic } from './cube/wakeLock';
 import {
   computeModeKPIs,
   loadHistory,
@@ -192,9 +193,11 @@ function navigateTo(page: PageId) {
   document.querySelectorAll<HTMLElement>('.page').forEach((sec) => {
     sec.classList.toggle('active', sec.id === `page-${page}`);
   });
-  document.querySelectorAll<HTMLButtonElement>('#nav-links button').forEach((btn) => {
+  document.querySelectorAll<HTMLButtonElement>('#nav-links button, #mobile-bottom-nav button').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.page === page);
   });
+  syncWakeLock(page === 'train' || Boolean(conn));
+  window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
 
   if (window.location.hash !== `#${page}`) {
     window.history.replaceState(null, '', `#${page}`);
@@ -230,6 +233,7 @@ function setDisconnectedUI(statusText = 'Offline') {
   btStatus.textContent = statusText;
   batteryBadge.textContent = '';
   updateConnectButtons(false);
+  syncWakeLock(activePage === 'train');
 }
 
 function getCurrentDisplayFacelets(): string {
@@ -558,6 +562,7 @@ function enterReadyPhase(message: string) {
   liveAlgEl.textContent = message;
   renderScrambleBar();
   soundFX.playReady();
+  triggerHaptic(20);
   tickReady();
 }
 
@@ -576,6 +581,10 @@ function renderScrambleBar() {
       return `<span class="${cls}">${item.move}</span>`;
     })
     .join('');
+  const activeMv = scrambleBar.querySelector('.mv.recovery, .mv.next') as HTMLElement | null;
+  if (activeMv && window.innerWidth <= 768) {
+    activeMv.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+  }
 }
 
 async function rechainCurrentTarget() {
@@ -727,6 +736,7 @@ function handleMove(displayMove: string, hardwareMove: string, rawPacket?: MoveP
 
     if (nextRecovery > prevRecovery) {
       soundFX.playWrongMove();
+      triggerHaptic([24, 28, 24]);
       if (nextRecovery >= 5 && solverReady) {
         liveAlgEl.textContent = 'Off-track detected — auto-computing shorter path...';
         void rechainCurrentTarget();
@@ -781,6 +791,7 @@ function handleMove(displayMove: string, hardwareMove: string, rawPacket?: MoveP
       mTps.textContent = tps.toFixed(2);
       setPhase('SOLVED');
       soundFX.playSolved();
+      triggerHaptic([18, 35, 32]);
 
       const record: SolveRecord = {
         id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -873,6 +884,7 @@ async function toggleBluetoothConnection() {
     btDot.classList.add('connected');
     btStatus.textContent = conn.deviceName || 'Connected';
     updateConnectButtons(true);
+    syncWakeLock(true);
     showToast('Smart cube connected!', true);
   } catch (err) {
     console.error(err);
@@ -925,6 +937,16 @@ function hydrateControlsFromSettings() {
 document.getElementById('nav-links')!.addEventListener('click', (e) => {
   const btn = (e.target as HTMLElement).closest('button[data-page]') as HTMLButtonElement | null;
   if (btn) navigateTo(btn.dataset.page as PageId);
+});
+
+document.getElementById('mobile-bottom-nav')!.addEventListener('click', (e) => {
+  const btn = (e.target as HTMLElement).closest('button[data-page]') as HTMLButtonElement | null;
+  if (btn) navigateTo(btn.dataset.page as PageId);
+});
+
+document.getElementById('exit-zen-fab')!.addEventListener('click', () => {
+  document.body.classList.remove('zen-mode');
+  requestAnimationFrame(() => cube3d.refreshSize());
 });
 
 document.getElementById('nav-brand')!.addEventListener('click', (e) => {
@@ -1169,3 +1191,9 @@ void prepareNextCase();
 const initialHash = window.location.hash.replace('#', '') as PageId;
 const validPages: PageId[] = ['home', 'train', 'library', 'stats', 'settings'];
 navigateTo(validPages.includes(initialHash) ? initialHash : 'home');
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  });
+}
