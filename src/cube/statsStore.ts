@@ -31,11 +31,13 @@ export interface AppSettings {
   strictAUF: boolean;
   sound: boolean;
   smartSRS: boolean;
+  dailyGoal: number;
+  showSim: boolean;
 }
 
 const SETTINGS_KEY = 'smartcube_trainer_settings_v2';
 const HISTORY_KEY = 'smartcube_trainer_history_v2';
-const MAX_HISTORY = 300;
+const MAX_HISTORY = 400;
 
 export const DEFAULT_SETTINGS: AppSettings = {
   mac: 'DC:32:62:F7:3D:85',
@@ -49,6 +51,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   strictAUF: false,
   sound: true,
   smartSRS: true,
+  dailyGoal: 25,
+  showSim: false,
 };
 
 export function loadSettings(): AppSettings {
@@ -124,7 +128,6 @@ export function computeModeKPIs(records: SolveRecord[], mode: TrainerMode): Mode
   return { count: list.length, best, ao5, ao12, mean, avgTps };
 }
 
-// Weighted SRS picker: prioritizes unseen cases and slow-recognition/slow-execution cases, avoids immediate repeats
 export function pickSmartCase<T extends { id: string }>(
   pool: T[],
   records: SolveRecord[],
@@ -146,9 +149,8 @@ export function pickSmartCase<T extends { id: string }>(
 
   const weights = candidates.map((c) => {
     const stat = perCase.get(c.id);
-    if (!stat) return 4.5; // High priority for unseen cases
+    if (!stat) return 4.5;
     const avg = stat.sum / stat.count;
-    // Slower cases resurface more frequently; mastered fast cases fade gently
     return Math.max(0.6, Math.min(8, avg * 1.15 + (stat.count < 3 ? 1.0 : 0)));
   });
 

@@ -208,6 +208,8 @@ export class SmartCube3D {
     this.loop();
   }
 
+  public refreshSize() { this.handleResize(); }
+
   private handleResize() {
     const w = this.container.clientWidth;
     const h = this.container.clientHeight;

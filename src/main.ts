@@ -14,7 +14,7 @@ import {
   SOLVED_FACELETS,
   targetHardwareFromUserAlg,
 } from './cube/cubeEngine';
-import { CASE_BANK, getGroupsForMode } from './cube/cases';
+import { CASE_BANK, getGroupsForMode, type TrainerCase } from './cube/cases';
 import { generateXCross, type TargetSlotOption } from './cube/xcrossGen';
 import { SmartCube3D } from './cube/cube3d';
 import { soundFX } from './cube/audio';
@@ -27,13 +27,22 @@ import {
   saveSettings,
   type SolveRecord,
 } from './cube/statsStore';
+import {
+  calculateSolveXp,
+  computeEngagement,
+  renderTrendChartSVG,
+  triggerCelebrationBurst,
+} from './cube/engagement';
 
+type PageId = 'home' | 'train' | 'library' | 'stats' | 'settings';
 type Phase = 'SCRAMBLE' | 'READY' | 'SOLVING' | 'SOLVED';
 type MovePacket = Extract<GanCubeEvent, { type: 'MOVE' }>;
+type AlgMode = Exclude<TrainerMode, 'xcross'>;
 
 const settings = loadSettings();
 let history: SolveRecord[] = loadHistory();
 
+let activePage: PageId = 'home';
 let conn: GanCubeConnection | null = null;
 let mode: TrainerMode = settings.mode;
 let orientation: OrientationMode = settings.orientation;
@@ -41,11 +50,17 @@ let colorNeutral = settings.colorNeutral;
 let strictAUF = settings.strictAUF;
 let autoChain = settings.autoChain;
 let smartSRS = settings.smartSRS;
+let dailyGoal = settings.dailyGoal;
+let showSim = settings.showSim;
 let xcrossDepth = settings.xcrossDepth;
 let targetSlot: TargetSlotOption = settings.targetSlot;
 soundFX.enabled = settings.sound;
 
-const selectedSubsets: Record<Exclude<TrainerMode, 'xcross'>, Set<string>> = {
+let libMode: AlgMode = 'oll';
+let libGroupFilter = 'ALL';
+let statsMode: TrainerMode = mode;
+
+const selectedSubsets: Record<AlgMode, Set<string>> = {
   zbls: new Set(),
   oll: new Set(),
   pll: new Set(),
@@ -88,18 +103,24 @@ const btDot = document.getElementById('bt-dot')!;
 const btStatus = document.getElementById('bt-status')!;
 const batteryBadge = document.getElementById('battery-badge')!;
 const solverBadge = document.getElementById('solver-badge')!;
-const macInput = document.getElementById('mac-input') as HTMLInputElement;
+const navStreakPill = document.getElementById('nav-streak-pill')!;
+const navGoalPill = document.getElementById('nav-goal-pill')!;
 const connectBtn = document.getElementById('connect-btn') as HTMLButtonElement;
-const resetSolvedBtn = document.getElementById('reset-solved-btn') as HTMLButtonElement;
-const recenterGyroBtn = document.getElementById('recenter-gyro-btn') as HTMLButtonElement;
+const homeConnectBtn = document.getElementById('home-connect-btn') as HTMLButtonElement;
+const settingsConnectBtn = document.getElementById('settings-connect-btn') as HTMLButtonElement;
 
+const macInput = document.getElementById('mac-input') as HTMLInputElement;
 const orientationSelect = document.getElementById('orientation-select') as HTMLSelectElement;
+const dailyGoalSelect = document.getElementById('daily-goal-select') as HTMLSelectElement;
 const gyroToggle = document.getElementById('gyro-toggle') as HTMLInputElement;
 const autoNextToggle = document.getElementById('autonext-toggle') as HTMLInputElement;
 const srsToggle = document.getElementById('srs-toggle') as HTMLInputElement;
 const soundToggle = document.getElementById('sound-toggle') as HTMLInputElement;
 const cnToggle = document.getElementById('cn-toggle') as HTMLInputElement;
 const aufToggle = document.getElementById('auf-toggle') as HTMLInputElement;
+const simToggle = document.getElementById('sim-toggle') as HTMLInputElement;
+const simDrawer = document.getElementById('sim-drawer')!;
+
 const xcrossBar = document.getElementById('xcross-bar')!;
 const subsetBar = document.getElementById('subset-bar')!;
 const subsetLabel = document.getElementById('subset-label')!;
@@ -119,7 +140,13 @@ const mExec = document.getElementById('m-exec')!;
 const mMoves = document.getElementById('m-moves')!;
 const mTps = document.getElementById('m-tps')!;
 const liveAlgEl = document.getElementById('live-alg')!;
-const historyList = document.getElementById('history-list')!;
+const toastContainer = document.getElementById('toast-container')!;
+
+const libSearch = document.getElementById('lib-search') as HTMLInputElement;
+const libSort = document.getElementById('lib-sort') as HTMLSelectElement;
+const libGroupPills = document.getElementById('lib-group-pills')!;
+const libCount = document.getElementById('lib-count')!;
+const libGrid = document.getElementById('lib-grid')!;
 
 const kpiCount = document.getElementById('kpi-count')!;
 const kpiBest = document.getElementById('kpi-best')!;
@@ -127,8 +154,18 @@ const kpiAo5 = document.getElementById('kpi-ao5')!;
 const kpiAo12 = document.getElementById('kpi-ao12')!;
 const kpiMean = document.getElementById('kpi-mean')!;
 const kpiTps = document.getElementById('kpi-tps')!;
+const trendChartMount = document.getElementById('trend-chart-mount')!;
+const historyList = document.getElementById('history-list')!;
 
 const cube3d = new SmartCube3D(document.getElementById('cube-mount')!);
+
+function showToast(message: string, isPB = false) {
+  const el = document.createElement('div');
+  el.className = isPB ? 'toast pb' : 'toast';
+  el.textContent = message;
+  toastContainer.appendChild(el);
+  window.setTimeout(() => el.remove(), 3000);
+}
 
 function persistSettings() {
   saveSettings({
@@ -143,48 +180,63 @@ function persistSettings() {
     strictAUF,
     sound: soundFX.enabled,
     smartSRS,
+    dailyGoal,
+    showSim,
   });
 }
 
-function hydrateControlsFromSettings() {
-  macInput.value = settings.mac;
-  orientationSelect.value = orientation;
-  gyroToggle.checked = settings.gyro;
-  cube3d.setGyroEnabled(settings.gyro);
-  autoNextToggle.checked = autoChain;
-  srsToggle.checked = smartSRS;
-  soundToggle.checked = soundFX.enabled;
-  cnToggle.checked = colorNeutral;
-  aufToggle.checked = strictAUF;
+function navigateTo(page: PageId) {
+  activePage = page;
+  if (page !== 'train') document.body.classList.remove('zen-mode');
 
-  document.querySelectorAll<HTMLButtonElement>('#mode-tabs button').forEach((b) => {
-    b.classList.toggle('active', b.dataset.mode === mode);
+  document.querySelectorAll<HTMLElement>('.page').forEach((sec) => {
+    sec.classList.toggle('active', sec.id === `page-${page}`);
   });
-  document.querySelectorAll<HTMLButtonElement>('#depth-pills button').forEach((b) => {
-    b.classList.toggle('active', Number(b.dataset.depth) === xcrossDepth);
+  document.querySelectorAll<HTMLButtonElement>('#nav-links button').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.page === page);
   });
-  document.querySelectorAll<HTMLButtonElement>('#slot-pills button').forEach((b) => {
-    b.classList.toggle('active', b.dataset.slot === targetSlot);
-  });
+
+  if (window.location.hash !== `#${page}`) {
+    window.history.replaceState(null, '', `#${page}`);
+  }
+
+  if (page === 'home') renderHomeDashboard();
+  if (page === 'train') {
+    requestAnimationFrame(() => cube3d.refreshSize());
+  }
+  if (page === 'library') renderLibrary();
+  if (page === 'stats') {
+    statsMode = mode;
+    syncStatsTabs();
+    renderStatsPage();
+  }
 }
 
-function setDisconnectedUI(statusText = 'Disconnected') {
+function updateConnectButtons(connected: boolean, labelText?: string) {
+  const btns = [connectBtn, homeConnectBtn, settingsConnectBtn];
+  for (const b of btns) {
+    b.disabled = false;
+    b.textContent = labelText ?? (connected ? 'Disconnect' : 'Connect Smart Cube');
+    b.classList.toggle('danger', connected);
+    b.classList.toggle('primary', !connected && b !== homeConnectBtn);
+    b.classList.toggle('ghost', !connected && b === homeConnectBtn);
+  }
+}
+
+function setDisconnectedUI(statusText = 'Offline') {
   conn = null;
   needsInitialChain = false;
   btDot.classList.remove('connected');
   btStatus.textContent = statusText;
-  batteryBadge.textContent = '--%';
-  connectBtn.textContent = 'Connect Smart Cube';
-  connectBtn.classList.remove('danger');
-  connectBtn.classList.add('primary');
-  connectBtn.disabled = false;
+  batteryBadge.textContent = '';
+  updateConnectButtons(false);
 }
 
 function getCurrentDisplayFacelets(): string {
   return getOrientedFacelets(hardwareFacelets, orientation, false)[0];
 }
 
-function getFilteredPool(m: Exclude<TrainerMode, 'xcross'>) {
+function getFilteredPool(m: AlgMode): TrainerCase[] {
   const all = CASE_BANK[m];
   const active = selectedSubsets[m];
   if (active.size === 0) return all;
@@ -196,8 +248,154 @@ function fmtSec(v: number | null): string {
   return v === null ? '—' : `${v.toFixed(2)}s`;
 }
 
-function renderKPIsAndHistory() {
-  const kpi = computeModeKPIs(history, mode);
+function renderEngagementBadges() {
+  const eng = computeEngagement(history);
+  navStreakPill.textContent = `🔥 ${eng.streakDays}d`;
+  navGoalPill.textContent = `${eng.todayCount}/${dailyGoal}`;
+  return eng;
+}
+
+function renderHomeDashboard() {
+  const eng = renderEngagementBadges();
+  document.getElementById('home-greeting-rank')!.textContent = `Lv. ${eng.level} · ${eng.title}`;
+  document.getElementById('home-xp-label')!.textContent = `${eng.xp} XP · ${eng.progressPct}% to next rank`;
+  document.getElementById('home-streak-val')!.textContent = `🔥 ${eng.streakDays} Day Streak`;
+  (document.getElementById('home-xp-fill') as HTMLElement).style.width = `${eng.progressPct}%`;
+
+  const ring = document.getElementById('home-today-ring')!;
+  const circ = 314.16;
+  const ratio = Math.min(1, eng.todayCount / Math.max(1, dailyGoal));
+  ring.setAttribute('stroke-dashoffset', String((circ * (1 - ratio)).toFixed(1)));
+  document.getElementById('home-today-count')!.textContent = String(eng.todayCount);
+  document.getElementById('home-today-target')!.textContent = `/ ${dailyGoal} today`;
+  document.getElementById('home-total-solves')!.textContent = String(history.length);
+
+  const cards: { id: TrainerMode; title: string; tag: string; desc: string; scope: string }[] = [
+    { id: 'xcross', title: 'XCross Trainer', tag: '1–8 Moves', desc: 'Progressive overload cross + 1st F2L slot targeting with instant chaining.', scope: 'Infinite Procedural' },
+    { id: 'zbls', title: 'ZBLS Trainer', tag: 'Last Slot + EO', desc: 'Solve final F2L pair while orienting all four last-layer edges smoothly.', scope: `${CASE_BANK.zbls.length} Cases` },
+    { id: 'oll', title: 'OLL Trainer', tag: 'Orientation', desc: 'All 57 modern fingertrick-optimized OLLs grouped by shape.', scope: `${CASE_BANK.oll.length} Cases` },
+    { id: 'pll', title: 'PLL Trainer', tag: 'Permutation', desc: 'All 21 tournament PLLs with RUD G-perms and Recognition/Exec splits.', scope: `${CASE_BANK.pll.length} Cases` },
+    { id: 'zbll', title: 'ZBLL Trainer', tag: '1-Look LL', desc: 'Full COLL-grouped ZBLL vault prioritized for fluid fingertricks.', scope: `${CASE_BANK.zbll.length} Cases` },
+  ];
+
+  const bento = document.getElementById('home-bento-grid')!;
+  bento.innerHTML = cards
+    .map((c) => {
+      const kpi = computeModeKPIs(history, c.id);
+      return `
+        <button class="bento-card" data-launch-mode="${c.id}">
+          <div class="bento-top">
+            <span class="bento-tag">${c.tag}</span>
+            <span class="muted" style="font-size:0.75rem">${c.scope}</span>
+          </div>
+          <h3>${c.title}</h3>
+          <p>${c.desc}</p>
+          <div class="bento-foot">
+            <span>${kpi.count} solves</span>
+            <strong>Best: ${fmtSec(kpi.best)}</strong>
+          </div>
+        </button>
+      `;
+    })
+    .join('');
+
+  const recentEl = document.getElementById('home-recent-list')!;
+  const recent = history.slice(0, 4);
+  if (recent.length === 0) {
+    recentEl.innerHTML = `<div class="recent-card"><div><strong>No solves logged yet</strong><span>Launch any discipline above to start your streak</span></div></div>`;
+  } else {
+    recentEl.innerHTML = recent
+      .map(
+        (r) => `
+          <div class="recent-card">
+            <div>
+              <strong>${r.caseName}</strong>
+              <span>${r.moves.length}m · ${r.tps.toFixed(2)} TPS</span>
+            </div>
+            <div class="recent-time">${r.headlineSec.toFixed(2)}s</div>
+          </div>
+        `
+      )
+      .join('');
+  }
+}
+
+function renderLibrary() {
+  const all = CASE_BANK[libMode];
+  const groups = getGroupsForMode(libMode);
+
+  document.querySelectorAll<HTMLButtonElement>('#lib-mode-tabs button').forEach((b) => {
+    b.classList.toggle('active', b.dataset.libMode === libMode);
+  });
+
+  libGroupPills.innerHTML =
+    `<button data-lib-group="ALL" class="${libGroupFilter === 'ALL' ? 'active' : ''}">All (${all.length})</button>` +
+    groups
+      .map(
+        ({ group, count }) =>
+          `<button data-lib-group="${group}" class="${libGroupFilter === group ? 'active' : ''}">${group} (${count})</button>`
+      )
+      .join('');
+
+  const q = libSearch.value.trim().toLowerCase();
+  let list = all.filter((c) => {
+    if (libGroupFilter !== 'ALL' && c.group !== libGroupFilter) return false;
+    if (!q) return true;
+    return (
+      c.name.toLowerCase().includes(q) ||
+      c.group.toLowerCase().includes(q) ||
+      c.hint.toLowerCase().includes(q)
+    );
+  });
+
+  if (libSort.value === 'smooth') list = [...list].sort((a, b) => b.smoothness - a.smoothness || a.stm - b.stm);
+  else if (libSort.value === 'stm') list = [...list].sort((a, b) => a.stm - b.stm || b.smoothness - a.smoothness);
+
+  libCount.textContent = `${list.length} cases`;
+
+  const caseStats = new Map<string, { count: number; best: number }>();
+  for (const r of history) {
+    if (r.mode !== libMode) continue;
+    const prev = caseStats.get(r.caseId);
+    if (!prev) caseStats.set(r.caseId, { count: 1, best: r.headlineSec });
+    else caseStats.set(r.caseId, { count: prev.count + 1, best: Math.min(prev.best, r.headlineSec) });
+  }
+
+  const shown = list.slice(0, 120);
+  libGrid.innerHTML =
+    shown
+      .map((c) => {
+        const st = caseStats.get(c.id);
+        const statTxt = st ? `${st.count} reps · PB ${st.best.toFixed(2)}s` : 'Unpracticed';
+        return `
+          <div class="alg-card">
+            <div class="alg-card-top">
+              <strong>${c.name}</strong>
+              <span class="alg-meta">${c.smoothness}/100 · ${c.stm} STM</span>
+            </div>
+            <div class="alg-seq">${c.hint}</div>
+            ${c.alt ? `<div class="alg-alt">Alt: ${c.alt}</div>` : ''}
+            <div class="alg-foot">
+              <span>${c.group} · ${statTxt}</span>
+              <button class="accent sm" data-practice-id="${c.id}">Practice →</button>
+            </div>
+          </div>
+        `;
+      })
+      .join('') +
+    (list.length > 120
+      ? `<div class="alg-card"><p class="muted">Showing first 120 of ${list.length} cases — filter by subset or search to narrow down.</p></div>`
+      : '');
+}
+
+function syncStatsTabs() {
+  document.querySelectorAll<HTMLButtonElement>('#stats-mode-tabs button').forEach((b) => {
+    b.classList.toggle('active', b.dataset.statsMode === statsMode);
+  });
+}
+
+function renderStatsPage() {
+  const kpi = computeModeKPIs(history, statsMode);
   kpiCount.textContent = String(kpi.count);
   kpiBest.textContent = fmtSec(kpi.best);
   kpiAo5.textContent = fmtSec(kpi.ao5);
@@ -205,13 +403,16 @@ function renderKPIsAndHistory() {
   kpiMean.textContent = fmtSec(kpi.mean);
   kpiTps.textContent = kpi.avgTps === null ? '—' : kpi.avgTps.toFixed(2);
 
-  const modeRecords = history.filter((r) => r.mode === mode).slice(0, 60);
+  const modeRecords = history.filter((r) => r.mode === statsMode);
+  trendChartMount.innerHTML = renderTrendChartSVG(modeRecords);
+
   if (modeRecords.length === 0) {
-    historyList.innerHTML = `<p class="empty">Complete a ${mode.toUpperCase()} rep to see hardware-timed stats and 3D replay.</p>`;
+    historyList.innerHTML = `<p class="empty">Complete a ${statsMode.toUpperCase()} solve in the Train arena to populate analytics.</p>`;
     return;
   }
 
   historyList.innerHTML = modeRecords
+    .slice(0, 60)
     .map((r) => {
       const isXCross = r.mode === 'xcross';
       const optMark = isXCross && r.targetDepth && r.moves.length <= r.targetDepth ? ' ✓' : '';
@@ -232,7 +433,7 @@ function renderKPIsAndHistory() {
           <div class="history-sub">${refLabel}: ${r.refAlg}</div>
           <div class="history-actions">
             ${pauseTag}
-            <button class="mini-btn" data-replay-id="${r.id}">▶ Replay 3D</button>
+            <button class="ghost sm" data-replay-id="${r.id}">▶ Replay 3D</button>
           </div>
         </div>
       `;
@@ -241,9 +442,7 @@ function renderKPIsAndHistory() {
 }
 
 function renderSubsetBar() {
-  if (mRecogLabel) {
-    mRecogLabel.textContent = mode === 'xcross' ? 'Insp' : 'Recog';
-  }
+  if (mRecogLabel) mRecogLabel.textContent = mode === 'xcross' ? 'Insp' : 'Recog';
   if (mode === 'xcross') {
     xcrossBar.classList.remove('hidden');
     subsetBar.classList.add('hidden');
@@ -255,8 +454,8 @@ function renderSubsetBar() {
   const groups = getGroupsForMode(mode);
   const active = selectedSubsets[mode];
   const pool = getFilteredPool(mode);
-  subsetLabel.textContent = `${mode.toUpperCase()} Subsets:`;
-  activeCountBadge.textContent = `${pool.length} / ${CASE_BANK[mode].length} cases`;
+  subsetLabel.textContent = `${mode.toUpperCase()} Subsets`;
+  activeCountBadge.textContent = `${pool.length} / ${CASE_BANK[mode].length}`;
 
   subsetPills.innerHTML = groups
     .map(({ group, count }) => {
@@ -269,10 +468,9 @@ function renderSubsetBar() {
 function renderReferenceBannerAndSlots() {
   const spec = ORIENTATION_SPECS[orientation];
   refBanner.innerHTML = `
-    <span style="color: var(--muted); text-transform: uppercase; font-size: 0.72rem; letter-spacing: 0.08em;">Scramble Hold:</span>
-    <span class="ref-chip"><span class="swatch" style="background:${spec.frontHex}"></span>${spec.frontColor} Front (F)</span>
-    <span class="ref-chip"><span class="swatch" style="background:${spec.topHex}"></span>${spec.topColor} Top (U)</span>
-    <span class="ref-chip"><span class="swatch" style="background:${spec.bottomHex}"></span>${spec.bottomColor} Bottom (D)</span>
+    <span class="ref-chip"><span class="swatch" style="background:${spec.frontHex}"></span>Green F</span>
+    <span class="ref-chip"><span class="swatch" style="background:${spec.topHex}"></span>${spec.topColor} U</span>
+    <span class="ref-chip"><span class="swatch" style="background:${spec.bottomHex}"></span>${spec.bottomColor} D</span>
   `;
 
   const slotNames: Record<'BL' | 'BR' | 'FL' | 'FR', string> = {
@@ -315,7 +513,7 @@ solverWorker.onmessage = (e: MessageEvent) => {
     solverReady = true;
     solverBadge.textContent = 'Chain Solver: Ready';
     solverBadge.classList.add('ready');
-    if (phase === 'SCRAMBLE' && (needsInitialChain || scrambleQueue.length === 0)) {
+    if (phase === 'SCRAMBLE' && needsInitialChain) {
       needsInitialChain = false;
       void rechainCurrentTarget();
     }
@@ -369,7 +567,7 @@ function renderScrambleBar() {
     return;
   }
   if (scrambleQueue.length === 0) {
-    scrambleBar.innerHTML = `<span class="mv">Computing transition scramble...</span>`;
+    scrambleBar.innerHTML = `<span class="mv">Computing ~18-move scramble...</span>`;
     return;
   }
   scrambleBar.innerHTML = scrambleQueue
@@ -388,18 +586,15 @@ async function rechainCurrentTarget() {
 
   getOrientedFacelets(targetHardwareFacelets, orientation, false);
 
-  const hasWideOrSlice = /[rludfbMSExyz]/.test(currentSetupFromSolved);
-  let displayTransitionAlg = '';
+  scrambleQueue = [];
+  renderScrambleBar();
+  liveAlgEl.textContent = solverReady
+    ? 'Computing short transition scramble...'
+    : 'Warming up Kociemba solver (~2s) for a ~18-move scramble...';
 
-  if (solverReady || hardwareFacelets !== SOLVED_FACELETS || hasWideOrSlice) {
-    scrambleQueue = [];
-    renderScrambleBar();
-    const hwTransition = await requestChainedAlg(hardwareFacelets, targetHardwareFacelets);
-    if (token !== latestChainToken) return;
-    displayTransitionAlg = remapAlgForOrientation(hwTransition, orientation);
-  } else {
-    displayTransitionAlg = currentSetupFromSolved;
-  }
+  const hwTransition = await requestChainedAlg(hardwareFacelets, targetHardwareFacelets);
+  if (token !== latestChainToken) return;
+  const displayTransitionAlg = remapAlgForOrientation(hwTransition, orientation);
 
   scrambleQueue = displayTransitionAlg
     .trim()
@@ -413,13 +608,13 @@ async function rechainCurrentTarget() {
     const spec = ORIENTATION_SPECS[orientation];
     liveAlgEl.textContent =
       hardwareFacelets === SOLVED_FACELETS
-        ? `Hold ${spec.topColor} Top & Green Front, then follow the highlighted moves...`
-        : `Chained from current state — hold ${spec.topColor} Top & Green Front!`;
+        ? `Hold ${spec.topColor} Top & Green Front, then follow the highlighted moves.`
+        : `Chained from current state — hold ${spec.topColor} Top & Green Front.`;
     renderScrambleBar();
   }
 }
 
-async function prepareNextCase() {
+async function prepareNextCase(forcedCase?: TrainerCase) {
   if (autoNextTimer) {
     clearTimeout(autoNextTimer);
     autoNextTimer = null;
@@ -445,7 +640,7 @@ async function prepareNextCase() {
     groupLabel = `XCROSS · ${gen.depth} MOVES · ${spec.bottomColor.toUpperCase()} CROSS`;
   } else {
     const pool = getFilteredPool(mode);
-    const picked = pickSmartCase(pool, history, currentCaseId, smartSRS);
+    const picked = forcedCase ?? pickSmartCase(pool, history, currentCaseId, smartSRS);
     const preAuf = mode === 'zbls' ? '' : ['', 'U', "U'", 'U2'][Math.floor(Math.random() * 4)];
     currentSetupFromSolved = preAuf ? `${picked.setup} ${preAuf}` : picked.setup;
     currentCaseId = picked.id;
@@ -467,9 +662,11 @@ async function prepareNextCase() {
   `;
   hintBar.classList.add('hidden');
 
+  document.querySelectorAll<HTMLButtonElement>('#mode-tabs button').forEach((b) => {
+    b.classList.toggle('active', b.dataset.mode === mode);
+  });
   renderSubsetBar();
   renderReferenceBannerAndSlots();
-  renderKPIsAndHistory();
   cube3d.setDisplayMode(mode, targetSlot);
   cube3d.setFacelets(getCurrentDisplayFacelets());
 
@@ -492,7 +689,6 @@ function tickTimer() {
   rafId = requestAnimationFrame(tickTimer);
 }
 
-// Compute jitter-free execution duration & pause count using GAN hardware timestamps when available
 function computePrecisionMetrics(fallbackExecSec: number): { execSec: number; pauses: number } {
   let timestamps: number[] = [];
 
@@ -507,21 +703,15 @@ function computePrecisionMetrics(fallbackExecSec: number): { execSec: number; pa
       timestamps = [];
     }
   }
-
-  if (timestamps.length < 2) {
-    timestamps = solveLocalTimestamps;
-  }
+  if (timestamps.length < 2) timestamps = solveLocalTimestamps;
 
   let pauses = 0;
   for (let i = 1; i < timestamps.length; i++) {
     if (timestamps[i] - timestamps[i - 1] > 300) pauses++;
   }
-
   if (timestamps.length >= 2) {
     const fittedSec = (timestamps[timestamps.length - 1] - timestamps[0]) / 1000;
-    if (fittedSec > 0.04 && fittedSec < 600) {
-      return { execSec: fittedSec, pauses };
-    }
+    if (fittedSec > 0.04 && fittedSec < 600) return { execSec: fittedSec, pauses };
   }
   return { execSec: fallbackExecSec, pauses };
 }
@@ -537,9 +727,8 @@ function handleMove(displayMove: string, hardwareMove: string, rawPacket?: MoveP
 
     if (nextRecovery > prevRecovery) {
       soundFX.playWrongMove();
-      // Auto-rechain if user gets 5+ moves off-track during scrambling
       if (nextRecovery >= 5 && solverReady) {
-        liveAlgEl.textContent = 'Off-track detected — auto-computing shorter path to target...';
+        liveAlgEl.textContent = 'Off-track detected — auto-computing shorter path...';
         void rechainCurrentTarget();
         return;
       }
@@ -583,6 +772,10 @@ function handleMove(displayMove: string, hardwareMove: string, rawPacket?: MoveP
       const tps = execSec > 0 ? solveMoves.length / execSec : 0;
       const headlineSec = mode === 'xcross' ? execSec : preSec + execSec;
 
+      const prevBest = computeModeKPIs(history, mode).best;
+      const isNewPB = prevBest !== null && headlineSec < prevBest;
+      const isOptimalXCross = mode === 'xcross' && solveMoves.length <= xcrossDepth;
+
       timerDisplay.textContent = execSec.toFixed(2);
       mExec.textContent = `${execSec.toFixed(2)}s`;
       mTps.textContent = tps.toFixed(2);
@@ -605,12 +798,24 @@ function handleMove(displayMove: string, hardwareMove: string, rawPacket?: MoveP
         targetDepth: mode === 'xcross' ? xcrossDepth : undefined,
         startDisplayFacelets,
       };
+      const earnedXp = calculateSolveXp(record);
+      const prevToday = computeEngagement(history).todayCount;
       history.unshift(record);
       saveHistory(history);
-      renderKPIsAndHistory();
+      const nextEng = renderEngagementBadges();
+
+      if (isNewPB) {
+        triggerCelebrationBurst();
+        showToast(`New ${mode.toUpperCase()} PB: ${headlineSec.toFixed(2)}s (+${earnedXp} XP)`, true);
+      } else if (prevToday < dailyGoal && nextEng.todayCount >= dailyGoal) {
+        triggerCelebrationBurst();
+        showToast(`Daily Goal Complete (${dailyGoal} reps)!`, true);
+      } else if (isOptimalXCross) {
+        showToast(`Optimal ${solveMoves.length}-move XCross! (+${earnedXp} XP)`, true);
+      }
 
       if (autoChain) {
-        liveAlgEl.textContent = 'Solved! Chaining next scramble (Green Front)...';
+        liveAlgEl.textContent = 'Solved! Chaining next scramble...';
         autoNextTimer = window.setTimeout(() => {
           void prepareNextCase();
         }, 1050);
@@ -640,20 +845,20 @@ function onCubeEvent(event: GanCubeEvent) {
   } else if (event.type === 'BATTERY') {
     batteryBadge.textContent = `${event.batteryLevel}%`;
   } else if (event.type === 'DISCONNECT') {
-    setDisconnectedUI('Disconnected');
+    setDisconnectedUI('Offline');
   }
 }
 
-connectBtn.addEventListener('click', async () => {
+async function toggleBluetoothConnection() {
   if (conn) {
     try {
+      updateConnectButtons(true, 'Disconnecting...');
       connectBtn.disabled = true;
-      connectBtn.textContent = 'Disconnecting...';
       await conn.disconnect();
     } catch (err) {
       console.error('Disconnect failed:', err);
     } finally {
-      setDisconnectedUI('Disconnected');
+      setDisconnectedUI('Offline');
     }
     return;
   }
@@ -666,18 +871,17 @@ connectBtn.addEventListener('click', async () => {
     needsInitialChain = true;
     conn = await connectGanI4(onCubeEvent, mac);
     btDot.classList.add('connected');
-    btStatus.textContent = conn.deviceName || 'Smart Cube Connected';
-    connectBtn.textContent = 'Disconnect';
-    connectBtn.classList.remove('primary');
-    connectBtn.classList.add('danger');
-    connectBtn.disabled = false;
+    btStatus.textContent = conn.deviceName || 'Connected';
+    updateConnectButtons(true);
+    showToast('Smart cube connected!', true);
   } catch (err) {
     console.error(err);
-    setDisconnectedUI('Connection Failed');
+    setDisconnectedUI('Offline');
+    showToast('Connection canceled or failed');
   }
-});
+}
 
-resetSolvedBtn.addEventListener('click', async () => {
+async function resetHardwareToSolved() {
   resetIgnoreUntil = performance.now() + 1500;
   needsInitialChain = false;
   hardwareFacelets = SOLVED_FACELETS;
@@ -691,19 +895,88 @@ resetSolvedBtn.addEventListener('click', async () => {
       console.error('Hardware reset failed:', err);
     }
   }
-
-  liveAlgEl.textContent = 'Cube reset to solved! Rebuilding scramble...';
+  showToast('Cube synced to solved');
   await rechainCurrentTarget();
+}
+
+function hydrateControlsFromSettings() {
+  macInput.value = settings.mac;
+  orientationSelect.value = orientation;
+  dailyGoalSelect.value = String(dailyGoal);
+  gyroToggle.checked = settings.gyro;
+  cube3d.setGyroEnabled(settings.gyro);
+  autoNextToggle.checked = autoChain;
+  srsToggle.checked = smartSRS;
+  soundToggle.checked = soundFX.enabled;
+  cnToggle.checked = colorNeutral;
+  aufToggle.checked = strictAUF;
+  simToggle.checked = showSim;
+  simDrawer.classList.toggle('hidden', !showSim);
+
+  document.querySelectorAll<HTMLButtonElement>('#depth-pills button').forEach((b) => {
+    b.classList.toggle('active', Number(b.dataset.depth) === xcrossDepth);
+  });
+  document.querySelectorAll<HTMLButtonElement>('#slot-pills button').forEach((b) => {
+    b.classList.toggle('active', b.dataset.slot === targetSlot);
+  });
+}
+
+// Navigation Listeners
+document.getElementById('nav-links')!.addEventListener('click', (e) => {
+  const btn = (e.target as HTMLElement).closest('button[data-page]') as HTMLButtonElement | null;
+  if (btn) navigateTo(btn.dataset.page as PageId);
 });
 
-recenterGyroBtn.addEventListener('click', () => cube3d.recenterGyro());
+document.getElementById('nav-brand')!.addEventListener('click', (e) => {
+  e.preventDefault();
+  navigateTo('home');
+});
+
+document.querySelectorAll<HTMLElement>('[data-jump]').forEach((el) => {
+  el.addEventListener('click', () => navigateTo(el.dataset.jump as PageId));
+});
+
+document.getElementById('home-continue-btn')!.addEventListener('click', () => navigateTo('train'));
+document.getElementById('train-settings-btn')!.addEventListener('click', () => navigateTo('settings'));
+
+document.getElementById('home-bento-grid')!.addEventListener('click', (e) => {
+  const card = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-launch-mode]');
+  if (!card) return;
+  mode = card.dataset.launchMode as TrainerMode;
+  persistSettings();
+  navigateTo('train');
+  void prepareNextCase();
+});
+
+// Connection & Hardware Listeners
+connectBtn.addEventListener('click', () => void toggleBluetoothConnection());
+homeConnectBtn.addEventListener('click', () => void toggleBluetoothConnection());
+settingsConnectBtn.addEventListener('click', () => void toggleBluetoothConnection());
+
+document.getElementById('reset-solved-btn')!.addEventListener('click', () => void resetHardwareToSolved());
+document.getElementById('reset-solved-quick-btn')!.addEventListener('click', () => void resetHardwareToSolved());
+document.getElementById('recenter-gyro-btn')!.addEventListener('click', () => {
+  cube3d.recenterGyro();
+  showToast('Gyroscope recentered');
+});
+document.getElementById('recenter-gyro-quick-btn')!.addEventListener('click', () => {
+  cube3d.recenterGyro();
+  showToast('Gyroscope recentered');
+});
+
+document.getElementById('zen-btn')!.addEventListener('click', () => {
+  document.body.classList.toggle('zen-mode');
+  requestAnimationFrame(() => cube3d.refreshSize());
+});
+
+// Train Controls
 document.getElementById('rechain-btn')!.addEventListener('click', () => void rechainCurrentTarget());
+document.getElementById('next-case-btn')!.addEventListener('click', () => void prepareNextCase());
+document.getElementById('hint-btn')!.addEventListener('click', () => hintBar.classList.toggle('hidden'));
 
 document.getElementById('mode-tabs')!.addEventListener('click', (e) => {
   const btn = (e.target as HTMLElement).closest('button[data-mode]') as HTMLButtonElement | null;
   if (!btn) return;
-  document.querySelectorAll('#mode-tabs button').forEach((b) => b.classList.remove('active'));
-  btn.classList.add('active');
   mode = btn.dataset.mode as TrainerMode;
   persistSettings();
   void prepareNextCase();
@@ -716,7 +989,6 @@ subsetPills.addEventListener('click', (e) => {
   const grp = btn.dataset.group!;
   const set = selectedSubsets[mode];
   const allGroups = getGroupsForMode(mode).map((g) => g.group);
-
   if (set.size === 0) set.add(grp);
   else if (set.has(grp)) set.delete(grp);
   else {
@@ -752,61 +1024,64 @@ document.getElementById('slot-pills')!.addEventListener('click', (e) => {
   void prepareNextCase();
 });
 
-orientationSelect.addEventListener('change', () => {
-  orientation = orientationSelect.value as OrientationMode;
+// Library Controls
+document.getElementById('lib-mode-tabs')!.addEventListener('click', (e) => {
+  const btn = (e.target as HTMLElement).closest('button[data-lib-mode]') as HTMLButtonElement | null;
+  if (!btn) return;
+  libMode = btn.dataset.libMode as AlgMode;
+  libGroupFilter = 'ALL';
+  renderLibrary();
+});
+libGroupPills.addEventListener('click', (e) => {
+  const btn = (e.target as HTMLElement).closest('button[data-lib-group]') as HTMLButtonElement | null;
+  if (!btn) return;
+  libGroupFilter = btn.dataset.libGroup!;
+  renderLibrary();
+});
+libSearch.addEventListener('input', renderLibrary);
+libSort.addEventListener('change', renderLibrary);
+libGrid.addEventListener('click', (e) => {
+  const btn = (e.target as HTMLElement).closest('button[data-practice-id]') as HTMLButtonElement | null;
+  if (!btn) return;
+  const found = CASE_BANK[libMode].find((c) => c.id === btn.dataset.practiceId);
+  if (!found) return;
+  mode = libMode;
   persistSettings();
-  cube3d.recenterGyro();
-  cube3d.setFacelets(getCurrentDisplayFacelets());
-  void prepareNextCase();
+  navigateTo('train');
+  void prepareNextCase(found);
 });
 
-gyroToggle.addEventListener('change', () => {
-  cube3d.setGyroEnabled(gyroToggle.checked);
-  persistSettings();
+// Stats Controls
+document.getElementById('stats-mode-tabs')!.addEventListener('click', (e) => {
+  const btn = (e.target as HTMLElement).closest('button[data-stats-mode]') as HTMLButtonElement | null;
+  if (!btn) return;
+  statsMode = btn.dataset.statsMode as TrainerMode;
+  syncStatsTabs();
+  renderStatsPage();
 });
-autoNextToggle.addEventListener('change', () => {
-  autoChain = autoNextToggle.checked;
-  persistSettings();
-});
-srsToggle.addEventListener('change', () => {
-  smartSRS = srsToggle.checked;
-  persistSettings();
-});
-soundToggle.addEventListener('change', () => {
-  soundFX.enabled = soundToggle.checked;
-  persistSettings();
-});
-cnToggle.addEventListener('change', () => {
-  colorNeutral = cnToggle.checked;
-  persistSettings();
-});
-aufToggle.addEventListener('change', () => {
-  strictAUF = aufToggle.checked;
-  persistSettings();
-});
-macInput.addEventListener('change', persistSettings);
 
-document.getElementById('next-case-btn')!.addEventListener('click', () => void prepareNextCase());
-document.getElementById('hint-btn')!.addEventListener('click', () => hintBar.classList.toggle('hidden'));
-
-// 3D Solve Replay from Session Log
 historyList.addEventListener('click', (e) => {
   const btn = (e.target as HTMLElement).closest('button[data-replay-id]') as HTMLButtonElement | null;
   if (!btn) return;
   const rec = history.find((r) => r.id === btn.dataset.replayId);
   if (!rec || !rec.startDisplayFacelets) return;
+  navigateTo('train');
   liveAlgEl.textContent = `Replaying ${rec.caseName}: ${rec.moves.join(' ')}`;
-  void cube3d.replaySolve(rec.startDisplayFacelets, rec.moves);
+  requestAnimationFrame(() => {
+    cube3d.refreshSize();
+    void cube3d.replaySolve(rec.startDisplayFacelets, rec.moves);
+  });
 });
 
 document.getElementById('clear-log-btn')!.addEventListener('click', () => {
-  history = history.filter((r) => r.mode !== mode);
+  history = history.filter((r) => r.mode !== statsMode);
   saveHistory(history);
-  renderKPIsAndHistory();
+  renderEngagementBadges();
+  renderStatsPage();
 });
 
 document.getElementById('export-csv-btn')!.addEventListener('click', () => {
-  const rows = history.filter((r) => r.mode === mode);
+  const rows = history.filter((r) => r.mode === statsMode);
   if (rows.length === 0) return;
   const header = 'Timestamp,Mode,Case,HeadlineSec,PreSec,ExecSec,MovesHTM,TPS,Pauses,YourAlg,RefAlg';
   const lines = rows.map((r) =>
@@ -828,11 +1103,38 @@ document.getElementById('export-csv-btn')!.addEventListener('click', () => {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `smartcube-${mode}-session.csv`;
+  a.download = `smartcube-${statsMode}-session.csv`;
   a.click();
   URL.revokeObjectURL(url);
 });
 
+// Settings Controls
+orientationSelect.addEventListener('change', () => {
+  orientation = orientationSelect.value as OrientationMode;
+  persistSettings();
+  cube3d.recenterGyro();
+  cube3d.setFacelets(getCurrentDisplayFacelets());
+  void prepareNextCase();
+});
+dailyGoalSelect.addEventListener('change', () => {
+  dailyGoal = Number(dailyGoalSelect.value);
+  persistSettings();
+  renderEngagementBadges();
+});
+gyroToggle.addEventListener('change', () => { cube3d.setGyroEnabled(gyroToggle.checked); persistSettings(); });
+autoNextToggle.addEventListener('change', () => { autoChain = autoNextToggle.checked; persistSettings(); });
+srsToggle.addEventListener('change', () => { smartSRS = srsToggle.checked; persistSettings(); });
+soundToggle.addEventListener('change', () => { soundFX.enabled = soundToggle.checked; persistSettings(); });
+cnToggle.addEventListener('change', () => { colorNeutral = cnToggle.checked; persistSettings(); });
+aufToggle.addEventListener('change', () => { strictAUF = aufToggle.checked; persistSettings(); });
+simToggle.addEventListener('change', () => {
+  showSim = simToggle.checked;
+  simDrawer.classList.toggle('hidden', !showSim);
+  persistSettings();
+});
+macInput.addEventListener('change', persistSettings);
+
+// Virtual Cube Simulator Buttons
 document.querySelectorAll<HTMLButtonElement>('[data-sim]').forEach((btn) => {
   btn.addEventListener('click', () => {
     const displayMove = btn.dataset.sim!;
@@ -848,13 +1150,22 @@ document.getElementById('auto-scramble-btn')!.addEventListener('click', () => {
 });
 
 window.addEventListener('keydown', (e) => {
-  if (e.code === 'Space' && document.activeElement !== macInput) {
+  if (activePage === 'train' && e.code === 'Space' && document.activeElement?.tagName !== 'INPUT') {
     e.preventDefault();
     void prepareNextCase();
   }
+  if (e.code === 'Escape' && document.body.classList.contains('zen-mode')) {
+    document.body.classList.remove('zen-mode');
+    requestAnimationFrame(() => cube3d.refreshSize());
+  }
 });
 
+// Boot
 hydrateControlsFromSettings();
 renderReferenceBannerAndSlots();
-renderKPIsAndHistory();
+renderEngagementBadges();
 void prepareNextCase();
+
+const initialHash = window.location.hash.replace('#', '') as PageId;
+const validPages: PageId[] = ['home', 'train', 'library', 'stats', 'settings'];
+navigateTo(validPages.includes(initialHash) ? initialHash : 'home');

@@ -3,104 +3,184 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>SmartCube Trainer</title>
+    <title>SmartCube Studio — Speedcubing Trainer</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   </head>
   <body>
     <div id="app">
-      <header class="topbar">
-        <div class="brand">
-          <span class="dot" id="bt-dot"></span>
-          <h1>SmartCube Trainer</h1>
-          <span class="badge" id="bt-status">Disconnected</span>
-          <span class="badge muted" id="battery-badge">--%</span>
-          <span class="badge muted" id="solver-badge">Solver: Loading...</span>
-        </div>
+      <!-- Persistent Top Navigation Bar -->
+      <header class="navbar" id="navbar">
+        <a href="#home" class="brand" id="nav-brand">
+          <svg class="brand-logo" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="navTop" x1="12" y1="8" x2="52" y2="28" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#38bdf8"/>
+                <stop offset="100%" stop-color="#22d3ee"/>
+              </linearGradient>
+              <linearGradient id="navRight" x1="32" y1="28" x2="56" y2="54" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#34d399"/>
+                <stop offset="100%" stop-color="#059669"/>
+              </linearGradient>
+            </defs>
+            <path d="M32 7L54 19L32 31L10 19L32 7Z" fill="url(#navTop)"/>
+            <path d="M10 21.8L30.4 33V56L10 44.8V21.8Z" fill="#162033" stroke="#334155" stroke-width="1.3"/>
+            <path d="M54 21.8L33.6 33V56L54 44.8V21.8Z" fill="url(#navRight)"/>
+            <circle cx="32" cy="31.5" r="5.5" fill="#070a11"/>
+            <circle cx="32" cy="31.5" r="2.8" fill="#e0f2fe"/>
+          </svg>
+          <div class="brand-text">
+            <strong>SmartCube</strong>
+            <span>STUDIO</span>
+          </div>
+        </a>
 
-        <div class="controls">
-          <input id="mac-input" type="text" value="DC:32:62:F7:3D:85" title="Smart Cube MAC Address" />
+        <nav class="nav-links" id="nav-links">
+          <button data-page="home" class="active">Home</button>
+          <button data-page="train">Train</button>
+          <button data-page="library">Algorithms</button>
+          <button data-page="stats">Analytics</button>
+          <button data-page="settings">Settings</button>
+        </nav>
+
+        <div class="nav-right">
+          <span class="pill-metric" id="nav-streak-pill" title="Daily practice streak">🔥 0d</span>
+          <span class="pill-metric" id="nav-goal-pill" title="Today's solves vs Daily Goal">0/25</span>
+          <div class="bt-chip" title="Smart Cube Bluetooth Status">
+            <span class="dot" id="bt-dot"></span>
+            <span id="bt-status">Offline</span>
+            <span class="muted" id="battery-badge"></span>
+          </div>
           <button id="connect-btn" class="primary">Connect Smart Cube</button>
-          <button id="reset-solved-btn" class="accent" title="Mark physical cube as solved right now">Reset Solved</button>
-          <button id="recenter-gyro-btn" title="Set current physical angle as front">Recenter Gyro</button>
         </div>
       </header>
 
-      <nav class="mode-bar">
-        <div class="tabs" id="mode-tabs">
-          <button data-mode="xcross" class="active">XCross</button>
-          <button data-mode="zbls">ZBLS</button>
-          <button data-mode="oll">OLL</button>
-          <button data-mode="pll">PLL</button>
-          <button data-mode="zbll">ZBLL</button>
-        </div>
+      <!-- PAGE 1: HOME DASHBOARD -->
+      <section class="page active" id="page-home">
+        <div class="hero-card">
+          <div class="hero-copy">
+            <div class="hero-eyebrow">
+              <span class="badge ready" id="solver-badge">Solver: Warming up...</span>
+              <span class="badge" id="home-greeting-rank">Lv. 1 · Cube Initiate</span>
+            </div>
+            <h1>Master Every Stage.<br /><span class="gradient-text">Zero Reset Friction.</span></h1>
+            <p class="hero-sub">
+              Real-time Web Bluetooth tracking, studio 3D gyroscope mirroring, automatic Kociemba scramble chaining, and fingertrick-prioritized algorithms across XCross, ZBLS, OLL, PLL, and ZBLL.
+            </p>
+            <div class="hero-actions">
+              <button id="home-continue-btn" class="primary lg">Launch Training Arena →</button>
+              <button id="home-connect-btn" class="ghost lg">Connect Smart Cube</button>
+            </div>
+            <div class="xp-block">
+              <div class="xp-head">
+                <span id="home-xp-label">0 XP</span>
+                <span id="home-streak-val">🔥 0 Day Streak</span>
+              </div>
+              <div class="xp-track"><div class="xp-fill" id="home-xp-fill" style="width: 0%"></div></div>
+            </div>
+          </div>
 
-        <div class="toggles">
-          <label class="select-wrap">
-            <select id="orientation-select" title="Scramble & Solve Orientation">
-              <option value="white-bottom" selected>White Bottom · Yellow Top (Green Front)</option>
-              <option value="white-top">Yellow Bottom · White Top (Green Front)</option>
-            </select>
-          </label>
-          <label class="chk"><input type="checkbox" id="gyro-toggle" checked /> Gyro</label>
-          <label class="chk"><input type="checkbox" id="autonext-toggle" checked /> Auto-Chain</label>
-          <label class="chk"><input type="checkbox" id="srs-toggle" checked /> Smart SRS</label>
-          <label class="chk"><input type="checkbox" id="sound-toggle" checked /> Sound</label>
-          <label class="chk"><input type="checkbox" id="cn-toggle" /> Full CN</label>
-          <label class="chk"><input type="checkbox" id="auf-toggle" /> Strict AUF</label>
-        </div>
-      </nav>
-
-      <div class="xcross-bar" id="xcross-bar">
-        <div class="xc-group">
-          <span>XCross Moves:</span>
-          <div class="pill-row" id="depth-pills">
-            <button data-depth="1">1</button>
-            <button data-depth="2">2</button>
-            <button data-depth="3">3</button>
-            <button data-depth="4">4</button>
-            <button data-depth="5" class="active">5</button>
-            <button data-depth="6">6</button>
-            <button data-depth="7">7</button>
-            <button data-depth="8">8</button>
+          <div class="hero-ring-panel">
+            <div class="goal-ring-wrap">
+              <svg viewBox="0 0 120 120" class="goal-ring-svg">
+                <circle cx="60" cy="60" r="50" class="ring-bg"/>
+                <circle cx="60" cy="60" r="50" class="ring-fg" id="home-today-ring" stroke-dasharray="314.16" stroke-dashoffset="314.16"/>
+              </svg>
+              <div class="goal-ring-text">
+                <strong id="home-today-count">0</strong>
+                <span id="home-today-target">/ 25 today</span>
+              </div>
+            </div>
+            <div class="hero-mini-stat">
+              <span>Total Logged Solves</span>
+              <strong id="home-total-solves">0</strong>
+            </div>
           </div>
         </div>
-        <div class="xc-group">
-          <span>Target F2L Slot:</span>
-          <div class="pill-row" id="slot-pills">
-            <button data-slot="BL">Back Left</button>
-            <button data-slot="BR">Back Right</button>
-            <button data-slot="FL">Front Left</button>
-            <button data-slot="FR" class="active">Front Right</button>
-            <button data-slot="ANY">Any</button>
+
+        <div class="section-head">
+          <h2>Training Disciplines</h2>
+          <span>Select a module to jump straight into live chained drills</span>
+        </div>
+        <div class="bento-grid" id="home-bento-grid"></div>
+
+        <div class="section-head">
+          <h2>Recent Highlights</h2>
+          <button class="text-link" data-jump="stats">View full analytics →</button>
+        </div>
+        <div class="recent-strip" id="home-recent-list"></div>
+      </section>
+
+      <!-- PAGE 2: DISTRACTION-FREE TRAIN ARENA -->
+      <section class="page" id="page-train">
+        <div class="train-toolbar">
+          <div class="tabs" id="mode-tabs">
+            <button data-mode="xcross" class="active">XCross</button>
+            <button data-mode="zbls">ZBLS</button>
+            <button data-mode="oll">OLL</button>
+            <button data-mode="pll">PLL</button>
+            <button data-mode="zbll">ZBLL</button>
+          </div>
+          <div class="toolbar-actions">
+            <button id="reset-solved-quick-btn" class="ghost sm" title="Mark physical cube as solved">Reset Solved</button>
+            <button id="recenter-gyro-quick-btn" class="ghost sm" title="Recenter 3D gyroscope">Recenter Gyro</button>
+            <button id="zen-btn" class="ghost sm" title="Toggle distraction-free focus mode">Zen Mode</button>
+            <button id="train-settings-btn" class="ghost sm" title="Configure cube & rules">⚙ Rules</button>
           </div>
         </div>
-      </div>
 
-      <div class="xcross-bar hidden" id="subset-bar">
-        <div class="xc-group">
-          <span id="subset-label">Subsets:</span>
-          <div class="pill-row" id="subset-pills"></div>
+        <!-- Contextual XCross Options (Only visible in XCross mode) -->
+        <div class="context-bar" id="xcross-bar">
+          <div class="ctx-group">
+            <span>Moves</span>
+            <div class="pill-row" id="depth-pills">
+              <button data-depth="1">1</button><button data-depth="2">2</button>
+              <button data-depth="3">3</button><button data-depth="4">4</button>
+              <button data-depth="5" class="active">5</button><button data-depth="6">6</button>
+              <button data-depth="7">7</button><button data-depth="8">8</button>
+            </div>
+          </div>
+          <div class="ctx-group">
+            <span>Slot</span>
+            <div class="pill-row" id="slot-pills">
+              <button data-slot="BL">Back Left</button>
+              <button data-slot="BR">Back Right</button>
+              <button data-slot="FL">Front Left</button>
+              <button data-slot="FR" class="active">Front Right</button>
+              <button data-slot="ANY">Any</button>
+            </div>
+          </div>
         </div>
-        <div class="xc-group">
-          <span class="badge ready" id="active-count-badge">0 cases</span>
-          <button id="subset-all-btn">All</button>
-        </div>
-      </div>
 
-      <main class="workspace">
-        <section class="stage-card">
-          <div class="case-header">
+        <!-- Contextual Subset Filter (Visible in ZBLS/OLL/PLL/ZBLL) -->
+        <div class="context-bar hidden" id="subset-bar">
+          <div class="ctx-group">
+            <span id="subset-label">Subsets</span>
+            <div class="pill-row" id="subset-pills"></div>
+          </div>
+          <div class="ctx-group">
+            <span class="badge ready" id="active-count-badge">0 cases</span>
+            <button id="subset-all-btn" class="sm">All</button>
+          </div>
+        </div>
+
+        <!-- Clean Centerpiece Arena -->
+        <div class="arena-card">
+          <div class="arena-head">
             <div>
-              <span class="case-group" id="case-group">XCROSS · 5 MOVES · FR</span>
+              <span class="case-group" id="case-group">XCROSS · 5 MOVES</span>
               <h2 id="case-name">Preparing...</h2>
             </div>
-            <div class="stage-actions">
-              <button id="rechain-btn" title="Recalculate shortest transition from current physical state">Re-chain</button>
-              <button id="next-case-btn">Next Case (Space)</button>
-              <button id="hint-btn">Show Reference</button>
+            <div class="arena-actions">
+              <div class="ref-inline" id="ref-banner"></div>
+              <button id="rechain-btn" class="ghost sm" title="Compute shortest path from current state">Re-chain</button>
+              <button id="hint-btn" class="ghost sm">Show Alg</button>
+              <button id="next-case-btn" class="accent sm">Next (Space)</button>
             </div>
           </div>
 
-          <div class="ref-banner" id="ref-banner"></div>
           <div class="scramble-bar" id="scramble-bar"></div>
           <div class="hint-bar hidden" id="hint-bar"></div>
 
@@ -122,44 +202,206 @@
             </div>
           </div>
 
-          <details class="sim-drawer">
-            <summary>Virtual Cube Controls (Test without smart cube)</summary>
-            <div class="sim-bar">
-              <button data-sim="U">U</button><button data-sim="U'">U'</button>
-              <button data-sim="R">R</button><button data-sim="R'">R'</button>
-              <button data-sim="F">F</button><button data-sim="F'">F'</button>
-              <button data-sim="D">D</button><button data-sim="D'">D'</button>
-              <button data-sim="L">L</button><button data-sim="L'">L'</button>
-              <button data-sim="B">B</button><button data-sim="B'">B'</button>
-              <button id="auto-scramble-btn" class="accent">Instant Scramble</button>
+          <div class="sim-bar hidden" id="sim-drawer">
+            <span class="muted">Virtual Cube:</span>
+            <button data-sim="U">U</button><button data-sim="U'">U'</button>
+            <button data-sim="R">R</button><button data-sim="R'">R'</button>
+            <button data-sim="F">F</button><button data-sim="F'">F'</button>
+            <button data-sim="D">D</button><button data-sim="D'">D'</button>
+            <button data-sim="L">L</button><button data-sim="L'">L'</button>
+            <button data-sim="B">B</button><button data-sim="B'">B'</button>
+            <button id="auto-scramble-btn" class="accent sm">Instant Scramble</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAGE 3: ALGORITHM LIBRARY -->
+      <section class="page" id="page-library">
+        <div class="page-header">
+          <div>
+            <h2>Algorithm Vault</h2>
+            <p>Fingertrick-first ranked algorithms with instant smart-cube drill launch</p>
+          </div>
+          <div class="tabs" id="lib-mode-tabs">
+            <button data-lib-mode="oll" class="active">OLL (57)</button>
+            <button data-lib-mode="pll">PLL (21)</button>
+            <button data-lib-mode="zbls">ZBLS</button>
+            <button data-lib-mode="zbll">ZBLL</button>
+          </div>
+        </div>
+
+        <div class="lib-controls">
+          <input id="lib-search" type="search" placeholder="Search case name, group, or move trigger (e.g. Sune, R U R')..." />
+          <select id="lib-sort">
+            <option value="default">Sort: Default Order</option>
+            <option value="smooth">Sort: Smoothest Fingertricks</option>
+            <option value="stm">Sort: Shortest STM</option>
+          </select>
+          <span class="badge ready" id="lib-count">0 cases</span>
+        </div>
+
+        <div class="pill-row lib-groups" id="lib-group-pills"></div>
+        <div class="lib-grid" id="lib-grid"></div>
+      </section>
+
+      <!-- PAGE 4: ANALYTICS & SESSION LOG -->
+      <section class="page" id="page-stats">
+        <div class="page-header">
+          <div>
+            <h2>Performance Analytics</h2>
+            <p>Hardware-fitted execution speeds, pause analysis, and 3D solve replay</p>
+          </div>
+          <div class="stats-head-right">
+            <div class="tabs" id="stats-mode-tabs">
+              <button data-stats-mode="xcross" class="active">XCross</button>
+              <button data-stats-mode="zbls">ZBLS</button>
+              <button data-stats-mode="oll">OLL</button>
+              <button data-stats-mode="pll">PLL</button>
+              <button data-stats-mode="zbll">ZBLL</button>
             </div>
-          </details>
-        </section>
+            <button id="export-csv-btn" class="ghost sm">Export CSV</button>
+            <button id="clear-log-btn" class="danger-ghost sm">Clear Mode</button>
+          </div>
+        </div>
 
-        <aside class="history-card">
-          <div class="history-header">
-            <h3>Session Stats</h3>
-            <div class="history-tools">
-              <button id="export-csv-btn" class="mini-btn" title="Download CSV log">CSV</button>
-              <button id="clear-log-btn" class="mini-btn" title="Clear current mode history">Clear</button>
+        <div class="kpi-strip">
+          <div class="kpi-card"><span>Solves</span><strong id="kpi-count">0</strong></div>
+          <div class="kpi-card"><span>Best</span><strong id="kpi-best">—</strong></div>
+          <div class="kpi-card"><span>Ao5</span><strong id="kpi-ao5">—</strong></div>
+          <div class="kpi-card"><span>Ao12</span><strong id="kpi-ao12">—</strong></div>
+          <div class="kpi-card"><span>Mean</span><strong id="kpi-mean">—</strong></div>
+          <div class="kpi-card"><span>Avg TPS</span><strong id="kpi-tps">—</strong></div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-card-head">
+            <h3>Recent Speed Trend (Last 24 Solves)</h3>
+            <span class="muted">Hover any dot for move details</span>
+          </div>
+          <div id="trend-chart-mount"></div>
+        </div>
+
+        <div class="history-panel">
+          <h3>Session History</h3>
+          <div id="history-list" class="history-grid"></div>
+        </div>
+      </section>
+
+      <!-- PAGE 5: SETTINGS & HARDWARE -->
+      <section class="page" id="page-settings">
+        <div class="page-header">
+          <div>
+            <h2>Hardware & Preferences</h2>
+            <p>Saved automatically in your browser across sessions</p>
+          </div>
+        </div>
+
+        <div class="settings-grid">
+          <div class="settings-card">
+            <h3>Smart Cube Hardware</h3>
+            <div class="setting-row">
+              <div>
+                <strong>Bluetooth MAC Address</strong>
+                <p>Used for AES decryption on Gen4 smart cubes</p>
+              </div>
+              <input id="mac-input" type="text" value="DC:32:62:F7:3D:85" />
+            </div>
+            <div class="setting-row">
+              <div>
+                <strong>Connection & Sync</strong>
+                <p>Pair, reset drifted hardware state, or recenter 3D gyroscope</p>
+              </div>
+              <div class="row-btns">
+                <button id="settings-connect-btn" class="primary sm">Connect Smart Cube</button>
+                <button id="reset-solved-btn" class="accent sm">Reset Solved</button>
+                <button id="recenter-gyro-btn" class="ghost sm">Recenter Gyro</button>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div>
+                <strong>3D Gyroscope Tracking</strong>
+                <p>Mirror physical cube tilt and rotations in real time</p>
+              </div>
+              <label class="switch"><input type="checkbox" id="gyro-toggle" checked /><span></span></label>
             </div>
           </div>
 
-          <div class="kpi-grid">
-            <div><span>Solves</span><strong id="kpi-count">0</strong></div>
-            <div><span>Best</span><strong id="kpi-best">—</strong></div>
-            <div><span>Ao5</span><strong id="kpi-ao5">—</strong></div>
-            <div><span>Ao12</span><strong id="kpi-ao12">—</strong></div>
-            <div><span>Mean</span><strong id="kpi-mean">—</strong></div>
-            <div><span>Avg TPS</span><strong id="kpi-tps">—</strong></div>
+          <div class="settings-card">
+            <h3>Scramble & Solving Rules</h3>
+            <div class="setting-row">
+              <div>
+                <strong>Cross & Scramble Orientation</strong>
+                <p>Green Center is strictly locked in front for White/Yellow</p>
+              </div>
+              <select id="orientation-select">
+                <option value="white-bottom" selected>White Bottom · Yellow Top (Green Front)</option>
+                <option value="white-top">Yellow Bottom · White Top (Green Front)</option>
+              </select>
+            </div>
+            <div class="setting-row">
+              <div>
+                <strong>Auto-Chain Next Scramble</strong>
+                <p>Automatically compute next ~18-move transition after solving</p>
+              </div>
+              <label class="switch"><input type="checkbox" id="autonext-toggle" checked /><span></span></label>
+            </div>
+            <div class="setting-row">
+              <div>
+                <strong>Smart SRS Weakness Queue</strong>
+                <p>Surface unseen and slower algorithms more frequently</p>
+              </div>
+              <label class="switch"><input type="checkbox" id="srs-toggle" checked /><span></span></label>
+            </div>
+            <div class="setting-row">
+              <div>
+                <strong>Full Color Neutrality Detection</strong>
+                <p>Accept solved XCross / F2L / LL on any of the 6 cross colors</p>
+              </div>
+              <label class="switch"><input type="checkbox" id="cn-toggle" /><span></span></label>
+            </div>
+            <div class="setting-row">
+              <div>
+                <strong>Strict AUF (PLL / ZBLL)</strong>
+                <p>Require final U-layer alignment before stopping the timer</p>
+              </div>
+              <label class="switch"><input type="checkbox" id="auf-toggle" /><span></span></label>
+            </div>
           </div>
 
-          <div id="history-list" class="history-list">
-            <p class="empty">Complete a rep to see hardware-timed stats and 3D replay.</p>
+          <div class="settings-card">
+            <h3>Experience & Goals</h3>
+            <div class="setting-row">
+              <div>
+                <strong>Daily Practice Goal</strong>
+                <p>Target reps tracked on your Home progress ring</p>
+              </div>
+              <select id="daily-goal-select">
+                <option value="10">10 solves / day</option>
+                <option value="25" selected>25 solves / day</option>
+                <option value="50">50 solves / day</option>
+                <option value="100">100 solves / day</option>
+              </select>
+            </div>
+            <div class="setting-row">
+              <div>
+                <strong>Audio Feedback Cues</strong>
+                <p>Soft chimes for scramble ready, wrong turn, and solve complete</p>
+              </div>
+              <label class="switch"><input type="checkbox" id="sound-toggle" checked /><span></span></label>
+            </div>
+            <div class="setting-row">
+              <div>
+                <strong>Virtual Cube Test Buttons</strong>
+                <p>Show manual U/R/F/D/L/B buttons on the Train page</p>
+              </div>
+              <label class="switch"><input type="checkbox" id="sim-toggle" /><span></span></label>
+            </div>
           </div>
-        </aside>
-      </main>
+        </div>
+      </section>
     </div>
+
+    <div id="toast-container" class="toast-container"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
