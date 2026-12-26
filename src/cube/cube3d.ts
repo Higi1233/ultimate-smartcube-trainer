@@ -1,21 +1,24 @@
 ﻿import * as THREE from 'three';
+import { applyMove } from './cubeEngine';
 import type { SlotKey, TrainerMode } from './goalDetectors';
 import type { TargetSlotOption } from './xcrossGen';
 
+// Vibrant WCA tournament UV-coated speedcube palette
 const STICKER_HEX: Record<string, number> = {
-  U: 0xf8fafc, // White
-  D: 0xfacc15, // Yellow
-  F: 0x22c55e, // Green
-  B: 0x2563eb, // Blue
-  R: 0xef4444, // Red
-  L: 0xf97316, // Orange
+  U: 0xf4f7fb, // Pure crisp white
+  D: 0xffd500, // Rich fluorescent speedcube yellow
+  F: 0x00c853, // Emerald green
+  B: 0x1565ff, // Deep cobalt blue
+  R: 0xe62020, // Tournament crimson red
+  L: 0xff6d00, // Vivid tangerine orange
 };
 
-const DIM_HEX = 0x273043;
-const PLASTIC_HEX = 0x0b0f17;
+const DIM_HEX = 0x1a2232;
+const PLASTIC_HEX = 0x0b0e14;
 
 interface StickerRef {
   mesh: THREE.Mesh;
+  mat: THREE.MeshPhysicalMaterial;
   faceletIdx: number;
 }
 
@@ -38,26 +41,88 @@ function getFaceletIdx(face: 'U' | 'R' | 'F' | 'D' | 'L' | 'B', x: number, y: nu
   }
 }
 
+function createRoundedRectShape(halfSize: number, radius: number): THREE.Shape {
+  const s = new THREE.Shape();
+  const x = -halfSize;
+  const y = -halfSize;
+  const w = halfSize * 2;
+  const h = halfSize * 2;
+  const r = Math.min(radius, halfSize * 0.9);
+  s.moveTo(x + r, y);
+  s.lineTo(x + w - r, y);
+  s.quadraticCurveTo(x + w, y, x + w, y + r);
+  s.lineTo(x + w, y + h - r);
+  s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  s.lineTo(x + r, y + h);
+  s.quadraticCurveTo(x, y + h, x, y + h - r);
+  s.lineTo(x, y + r);
+  s.quadraticCurveTo(x, y, x + r, y);
+  return s;
+}
+
+// Procedural studio softbox environment so UV-coated tiles & beveled plastic catch realistic highlights
+function createStudioEnvMap(renderer: THREE.WebGLRenderer): THREE.Texture {
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  pmrem.compileEquirectangularShader();
+
+  const envScene = new THREE.Scene();
+  envScene.background = new THREE.Color(0x0b101b);
+
+  const addSoftbox = (
+    w: number,
+    h: number,
+    color: number,
+    intensity: number,
+    pos: [number, number, number],
+    lookAt: [number, number, number] = [0, 0, 0]
+  ) => {
+    const mat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(color).multiplyScalar(intensity),
+      side: THREE.DoubleSide,
+    });
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+    mesh.position.set(...pos);
+    mesh.lookAt(...lookAt);
+    envScene.add(mesh);
+  };
+
+  // Overhead studio softbox (main glossy reflection strip)
+  addSoftbox(10, 6, 0xffffff, 2.2, [0, 8, 3]);
+  // Left warm fill panel
+  addSoftbox(7, 7, 0xfff3e0, 1.35, [-8, 3, 5]);
+  // Right cool cyan rim panel (signature CubeStation / flagship aesthetic)
+  addSoftbox(7, 7, 0x7dd3fc, 1.6, [8, 2, 4]);
+  // Front-top gentle specular catchlight
+  addSoftbox(5, 3, 0xe0f2fe, 1.1, [0, 4, 9]);
+  // Subtle under-bounce
+  addSoftbox(9, 9, 0x1e293b, 0.9, [0, -8, 0]);
+
+  const rt = pmrem.fromScene(envScene, 0.045);
+  pmrem.dispose();
+  return rt.texture;
+}
+
 export class SmartCube3D {
+  private container: HTMLElement;
   private renderer: THREE.WebGLRenderer;
   private scene: THREE.Scene;
   private camera: THREE.PerspectiveCamera;
   private cubeRoot: THREE.Group;
   private pivot: THREE.Group;
   private cubies: CubieData[] = [];
+  private resizeObserver: ResizeObserver;
 
-  // Gyroscope state
+  // Gyroscope & Orbit state
   public gyroEnabled = true;
   private homeQInv: THREE.Quaternion | null = null;
   private lastMappedGyroQ: THREE.Quaternion | null = null;
   private targetQ = new THREE.Quaternion();
-  private defaultQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.45, -0.58, 0, 'YXZ'));
+  private defaultQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.46, -0.58, 0, 'YXZ'));
 
-  // Mouse orbit fallback (when gyro is off)
   private dragging = false;
   private lastPointer = { x: 0, y: 0 };
 
-  // Turn animation state
+  // Turn animation & replay state
   private anim: {
     axis: 'x' | 'y' | 'z';
     targetAngle: number;
@@ -67,67 +132,175 @@ export class SmartCube3D {
     onDone: () => void;
   } | null = null;
 
+  private replayToken = 0;
+  private isReplaying = false;
+
   private lastFacelets = '';
   private mode: TrainerMode = 'xcross';
   private targetSlot: TargetSlotOption = 'FR';
+  private clockStart = performance.now();
 
   constructor(container: HTMLElement) {
-    const width = container.clientWidth || 320;
-    const height = container.clientHeight || 300;
+    this.container = container;
+    const width = container.clientWidth || 360;
+    const height = container.clientHeight || 340;
 
     this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(36, width / height, 0.1, 100);
-    this.camera.position.set(0, 0, 8.2);
+    this.camera = new THREE.PerspectiveCamera(34, width / height, 0.1, 100);
+    this.camera.position.set(0, 0.15, 8.6);
+    this.camera.lookAt(0, 0, 0);
 
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    this.renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      alpha: true,
+      powerPreference: 'high-performance',
+    });
     this.renderer.setSize(width, height);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.1;
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+
     container.innerHTML = '';
     container.appendChild(this.renderer.domElement);
 
-    this.scene.add(new THREE.AmbientLight(0xffffff, 0.9));
-    const key = new THREE.DirectionalLight(0xffffff, 0.65);
-    key.position.set(5, 8, 7);
-    this.scene.add(key);
+    // Studio HDR-like environment reflections
+    this.scene.environment = createStudioEnvMap(this.renderer);
+
+    // Sculpted 3-point studio lighting
+    this.scene.add(new THREE.HemisphereLight(0xf1f5f9, 0x0f172a, 0.55));
+
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.35);
+    keyLight.position.set(5.5, 9, 7.5);
+    this.scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.65);
+    rimLight.position.set(-7, 4, -5);
+    this.scene.add(rimLight);
+
+    const fillLight = new THREE.DirectionalLight(0xfff7ed, 0.4);
+    fillLight.position.set(-5, -4, 6);
+    this.scene.add(fillLight);
 
     this.cubeRoot = new THREE.Group();
     this.cubeRoot.quaternion.copy(this.defaultQ);
     this.targetQ.copy(this.defaultQ);
     this.scene.add(this.cubeRoot);
 
+    // Dark internal core sphere prevents hollow gaps when turning faces
+    const coreGeo = new THREE.SphereGeometry(1.16, 28, 28);
+    const coreMat = new THREE.MeshStandardMaterial({
+      color: 0x07090e,
+      roughness: 0.6,
+      metalness: 0.25,
+    });
+    this.cubeRoot.add(new THREE.Mesh(coreGeo, coreMat));
+
     this.pivot = new THREE.Group();
     this.cubeRoot.add(this.pivot);
 
     this.buildCubies();
     this.bindPointerDrag(this.renderer.domElement);
+
+    this.resizeObserver = new ResizeObserver(() => this.handleResize());
+    this.resizeObserver.observe(container);
+
     this.loop();
   }
 
+  private handleResize() {
+    const w = this.container.clientWidth;
+    const h = this.container.clientHeight;
+    if (w < 10 || h < 10) return;
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+    this.renderer.setSize(w, h);
+  }
+
   private buildCubies() {
-    const bodyGeo = new THREE.BoxGeometry(0.95, 0.95, 0.95);
-    const bodyMat = new THREE.MeshStandardMaterial({ color: PLASTIC_HEX, roughness: 0.45 });
-    const stickerGeo = new THREE.PlaneGeometry(0.8, 0.8);
-    const offset = 0.482;
+    // Smoothly beveled rounded cubie plastic body (0.962 outer size)
+    const bodyShape = createRoundedRectShape(0.405, 0.095);
+    const bodyGeo = new THREE.ExtrudeGeometry(bodyShape, {
+      depth: 0.81,
+      bevelEnabled: true,
+      bevelSegments: 4,
+      steps: 1,
+      bevelSize: 0.076,
+      bevelThickness: 0.076,
+      curveSegments: 8,
+    });
+    bodyGeo.center();
+
+    const bodyMat = new THREE.MeshPhysicalMaterial({
+      color: PLASTIC_HEX,
+      roughness: 0.36,
+      metalness: 0.08,
+      clearcoat: 0.45,
+      clearcoatRoughness: 0.28,
+      envMapIntensity: 1.0,
+    });
+
+    // Florian-rounded extruded UV-coated speedcube tiles
+    const tileShape = createRoundedRectShape(0.382, 0.125);
+    const tileGeo = new THREE.ExtrudeGeometry(tileShape, {
+      depth: 0.012,
+      bevelEnabled: true,
+      bevelSegments: 4,
+      steps: 1,
+      bevelSize: 0.024,
+      bevelThickness: 0.022,
+      curveSegments: 10,
+    });
+    tileGeo.center();
+
+    // Subtle recessed metallic ring for center caps
+    const capRingGeo = new THREE.RingGeometry(0.14, 0.165, 32);
+    const capRingMat = new THREE.MeshBasicMaterial({
+      color: 0x0f172a,
+      transparent: true,
+      opacity: 0.18,
+    });
+
+    const offset = 0.472;
 
     for (let x = -1; x <= 1; x++) {
       for (let y = -1; y <= 1; y++) {
         for (let z = -1; z <= 1; z++) {
+          if (x === 0 && y === 0 && z === 0) continue; // Skip invisible core cubie
+
           const group = new THREE.Group();
           group.position.set(x, y, z);
           group.add(new THREE.Mesh(bodyGeo, bodyMat));
 
+          const isCenter = Math.abs(x) + Math.abs(y) + Math.abs(z) === 1;
           const stickers: StickerRef[] = [];
+
           const addSticker = (
             face: 'U' | 'R' | 'F' | 'D' | 'L' | 'B',
             pos: [number, number, number],
             rot: [number, number, number]
           ) => {
-            const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.25 });
-            const mesh = new THREE.Mesh(stickerGeo, mat);
+            const mat = new THREE.MeshPhysicalMaterial({
+              color: 0xffffff,
+              roughness: 0.13,
+              metalness: 0.02,
+              clearcoat: 1.0,
+              clearcoatRoughness: 0.045,
+              reflectivity: 0.95,
+              envMapIntensity: 1.35,
+            });
+            const mesh = new THREE.Mesh(tileGeo, mat);
             mesh.position.set(...pos);
             mesh.rotation.set(...rot);
+
+            if (isCenter) {
+              const ring = new THREE.Mesh(capRingGeo, capRingMat);
+              ring.position.z = 0.03;
+              mesh.add(ring);
+            }
+
             group.add(mesh);
-            stickers.push({ mesh, faceletIdx: getFaceletIdx(face, x, y, z) });
+            stickers.push({ mesh, mat, faceletIdx: getFaceletIdx(face, x, y, z) });
           };
 
           if (y === 1) addSticker('U', [0, offset, 0], [-Math.PI / 2, 0, 0]);
@@ -148,32 +321,34 @@ export class SmartCube3D {
     el.addEventListener('pointerdown', (e) => {
       this.dragging = true;
       this.lastPointer = { x: e.clientX, y: e.clientY };
+      el.setPointerCapture(e.pointerId);
     });
-    window.addEventListener('pointermove', (e) => {
+    el.addEventListener('pointermove', (e) => {
       if (!this.dragging) return;
-      const dx = (e.clientX - this.lastPointer.x) * 0.01;
-      const dy = (e.clientY - this.lastPointer.y) * 0.01;
+      const dx = (e.clientX - this.lastPointer.x) * 0.0095;
+      const dy = (e.clientY - this.lastPointer.y) * 0.0095;
       this.lastPointer = { x: e.clientX, y: e.clientY };
       const qy = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), dx);
       const qx = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), dy);
       this.targetQ.premultiply(qy).premultiply(qx);
     });
-    window.addEventListener('pointerup', () => {
+    const endDrag = () => {
       this.dragging = false;
-    });
+    };
+    el.addEventListener('pointerup', endDrag);
+    el.addEventListener('pointercancel', endDrag);
   }
 
   public setDisplayMode(mode: TrainerMode, targetSlot: TargetSlotOption) {
     this.mode = mode;
     this.targetSlot = targetSlot;
-    if (this.lastFacelets) this.setFacelets(this.lastFacelets);
+    if (this.lastFacelets && !this.isReplaying) this.setFacelets(this.lastFacelets);
   }
 
   public applyGyroQuaternion(q: { x: number; y: number; z: number; w: number }) {
-    // Map GAN IMU (Z-up) into Three.js (Y-up)
     const mapped = new THREE.Quaternion(q.x, q.z, -q.y, q.w).normalize();
     this.lastMappedGyroQ = mapped;
-    if (!this.gyroEnabled) return;
+    if (!this.gyroEnabled || this.dragging) return;
     if (!this.homeQInv) {
       this.homeQInv = mapped.clone().invert();
     }
@@ -196,7 +371,7 @@ export class SmartCube3D {
 
   private isCubieRelevant(colors: string[], f: string): 'all' | 'top-only' | 'dim' {
     if (this.mode === 'pll' || this.mode === 'zbll') return 'all';
-    if (colors.length <= 1) return 'all'; // Always keep centers visible
+    if (colors.length <= 1) return 'all';
 
     const cU = f[4];
     const cD = f[31];
@@ -217,8 +392,7 @@ export class SmartCube3D {
       return colors.length === 2 ? 'top-only' : 'dim';
     }
 
-    // XCross per-slot highlighting
-    if (hasD && colors.length === 2) return 'all'; // All 4 cross edges
+    if (hasD && colors.length === 2) return 'all';
     if (this.targetSlot === 'ANY') {
       return hasU ? 'dim' : 'all';
     }
@@ -236,8 +410,7 @@ export class SmartCube3D {
     return 'dim';
   }
 
-  public setFacelets(orientedFacelets: string) {
-    this.lastFacelets = orientedFacelets;
+  private applyStickerColors(orientedFacelets: string) {
     if (orientedFacelets.length !== 54) return;
     const cU = orientedFacelets[4];
 
@@ -247,12 +420,68 @@ export class SmartCube3D {
 
       for (const s of cubie.stickers) {
         const ch = orientedFacelets[s.faceletIdx];
-        const showColor =
-          vis === 'all' || (vis === 'top-only' && ch === cU);
-        const hex = showColor ? (STICKER_HEX[ch] ?? 0x888888) : DIM_HEX;
-        (s.mesh.material as THREE.MeshStandardMaterial).color.setHex(hex);
+        const showColor = vis === 'all' || (vis === 'top-only' && ch === cU);
+
+        if (showColor) {
+          s.mat.color.setHex(STICKER_HEX[ch] ?? 0x888888);
+          s.mat.roughness = 0.13;
+          s.mat.clearcoat = 1.0;
+          s.mat.clearcoatRoughness = 0.045;
+          s.mat.envMapIntensity = 1.35;
+        } else {
+          // Smoked obsidian finish for inactive pieces
+          s.mat.color.setHex(DIM_HEX);
+          s.mat.roughness = 0.42;
+          s.mat.clearcoat = 0.35;
+          s.mat.clearcoatRoughness = 0.3;
+          s.mat.envMapIntensity = 0.6;
+        }
       }
     }
+  }
+
+  public setFacelets(orientedFacelets: string) {
+    this.lastFacelets = orientedFacelets;
+    if (this.isReplaying) return;
+    this.applyStickerColors(orientedFacelets);
+  }
+
+  public cancelReplay() {
+    if (!this.isReplaying) return;
+    this.replayToken++;
+    this.isReplaying = false;
+    this.finishAnimImmediate();
+    if (this.lastFacelets) this.applyStickerColors(this.lastFacelets);
+  }
+
+  public async replaySolve(
+    startOrientedFacelets: string,
+    moves: string[],
+    onStep?: (index: number) => void
+  ): Promise<void> {
+    const token = ++this.replayToken;
+    this.isReplaying = true;
+    this.finishAnimImmediate();
+
+    let state = startOrientedFacelets;
+    this.applyStickerColors(state);
+    await new Promise((r) => setTimeout(r, 260));
+
+    for (let i = 0; i < moves.length; i++) {
+      if (token !== this.replayToken) return;
+      const mv = moves[i];
+      if (onStep) onStep(i);
+      const nextState = applyMove(state, mv);
+      this.startTurnAnimation(mv, nextState, 155);
+      state = nextState;
+      await new Promise((r) => setTimeout(r, 210));
+    }
+
+    if (token !== this.replayToken) return;
+    await new Promise((r) => setTimeout(r, 650));
+    if (token !== this.replayToken) return;
+    this.isReplaying = false;
+    if (this.lastFacelets) this.applyStickerColors(this.lastFacelets);
   }
 
   private finishAnimImmediate() {
@@ -268,7 +497,7 @@ export class SmartCube3D {
     onDone();
   }
 
-  public animateMove(displayMove: string, nextOrientedFacelets: string) {
+  private startTurnAnimation(displayMove: string, nextOrientedFacelets: string, duration = 70) {
     this.finishAnimImmediate();
     const face = displayMove[0];
     const suffix = displayMove.slice(1);
@@ -285,7 +514,7 @@ export class SmartCube3D {
 
     const cfg = spec[face];
     if (!cfg) {
-      this.setFacelets(nextOrientedFacelets);
+      this.applyStickerColors(nextOrientedFacelets);
       return;
     }
 
@@ -297,16 +526,26 @@ export class SmartCube3D {
       axis: cfg.axis,
       targetAngle: cfg.dir * mult * (Math.PI / 2),
       start: performance.now(),
-      duration: 85,
+      duration,
       cubies: active,
-      onDone: () => this.setFacelets(nextOrientedFacelets),
+      onDone: () => this.applyStickerColors(nextOrientedFacelets),
     };
+  }
+
+  public animateMove(displayMove: string, nextOrientedFacelets: string) {
+    this.lastFacelets = nextOrientedFacelets;
+    if (this.isReplaying) this.cancelReplay();
+    this.startTurnAnimation(displayMove, nextOrientedFacelets, 68);
   }
 
   private loop = () => {
     requestAnimationFrame(this.loop);
 
     this.cubeRoot.quaternion.slerp(this.targetQ, 0.28);
+
+    // Subtle luxury levitation when gyro is idle
+    const tSec = (performance.now() - this.clockStart) / 1000;
+    this.cubeRoot.position.y = Math.sin(tSec * 1.6) * 0.055;
 
     if (this.anim) {
       const t = Math.min(1, (performance.now() - this.anim.start) / this.anim.duration);

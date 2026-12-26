@@ -290,3 +290,25 @@ export function advanceScrambleQueue(queue: QueueMove[], userMove: string): Queu
   }
   return [{ move: invertMove(userMove), isRecovery: true }, ...queue];
 }
+
+export function pushCompressedMove(moves: string[], nextMove: string): string[] {
+  const out = [...moves];
+  if (out.length === 0) return [nextMove];
+
+  const prev = out[out.length - 1];
+  const prevFace = prev[0];
+  const nextFace = nextMove[0];
+
+  if (prevFace !== nextFace) {
+    out.push(nextMove);
+    return out;
+  }
+
+  const toTurns = (m: string) => (m.endsWith("'") ? 3 : m.endsWith('2') ? 2 : 1);
+  const combined = (toTurns(prev) + toTurns(nextMove)) % 4;
+  out.pop();
+  if (combined === 1) out.push(prevFace);
+  else if (combined === 2) out.push(`${prevFace}2`);
+  else if (combined === 3) out.push(`${prevFace}'`);
+  return out;
+}

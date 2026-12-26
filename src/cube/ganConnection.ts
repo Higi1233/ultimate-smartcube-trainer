@@ -20,7 +20,12 @@ export async function connectGanI4(
   };
 
   const conn = await connectGanCube(macProvider);
-  conn.events$.subscribe(onEvent);
+  const sub = conn.events$.subscribe((ev) => {
+    onEvent(ev);
+    if (ev.type === 'DISCONNECT') {
+      sub.unsubscribe();
+    }
+  });
 
   await conn.sendCubeCommand({ type: 'REQUEST_FACELETS' });
   await conn.sendCubeCommand({ type: 'REQUEST_BATTERY' });
