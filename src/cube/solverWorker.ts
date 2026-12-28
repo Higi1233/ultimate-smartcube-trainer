@@ -7,7 +7,6 @@ const SLOTS: SlotKey[] = ['FR', 'FL', 'BR', 'BL'];
 
 const SOLVED = 'UUUUUUUUURRRRRRRRRFFFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBB';
 const FACES = ['U', 'D', 'R', 'L', 'F', 'B'];
-const OPPOSITE: Record<string, string> = { U: 'D', D: 'U', R: 'L', L: 'R', F: 'B', B: 'F' };
 const SUFFIXES = ['', "'", '2'];
 const ALL_18_MOVES = FACES.flatMap((f) => SUFFIXES.map((s) => `${f}${s}`));
 
