@@ -2,15 +2,26 @@
 import { applyMove } from './cubeEngine';
 import type { SlotKey, TrainerMode } from './goalDetectors';
 import type { TargetSlotOption } from './xcrossGen';
+import type { ColorPalette } from './statsStore';
 
-// Vibrant WCA tournament UV-coated speedcube palette
-const STICKER_HEX: Record<string, number> = {
-  U: 0xf4f7fb, // Pure crisp white
-  D: 0xffd500, // Rich fluorescent speedcube yellow
-  F: 0x00c853, // Emerald green
-  B: 0x1565ff, // Deep cobalt blue
-  R: 0xe62020, // Tournament crimson red
-  L: 0xff6d00, // Vivid tangerine orange
+// Standard WCA vs. Colorblind-Safe High-Contrast UV-coated palettes
+const PALETTE_HEX: Record<ColorPalette, Record<string, number>> = {
+  standard: {
+    U: 0xf4f7fb, // Crisp white
+    D: 0xffd500, // Fluorescent yellow
+    F: 0x00c853, // Emerald green
+    B: 0x1565ff, // Cobalt blue
+    R: 0xe62020, // Crimson red
+    L: 0xff6d00, // Tangerine orange
+  },
+  'high-contrast': {
+    U: 0xffffff, // Pure white
+    D: 0xffe600, // Bright lemon yellow
+    F: 0x00d9b8, // High-luminance teal-mint (distinct from red/orange)
+    B: 0x1e40af, // Deep royal indigo-blue
+    R: 0xe11d74, // Vivid magenta-crimson (distinct from green/orange)
+    L: 0xff8c00, // Saturated amber-orange
+  },
 };
 
 const DIM_HEX = 0x1a2232;
@@ -138,6 +149,7 @@ export class SmartCube3D {
   private lastFacelets = '';
   private mode: TrainerMode = 'xcross';
   private targetSlot: TargetSlotOption = 'FR';
+  private palette: ColorPalette = 'standard';
   private clockStart = performance.now();
 
   constructor(container: HTMLElement) {
@@ -347,6 +359,11 @@ export class SmartCube3D {
     if (this.lastFacelets && !this.isReplaying) this.setFacelets(this.lastFacelets);
   }
 
+  public setColorPalette(palette: ColorPalette) {
+    this.palette = palette;
+    if (this.lastFacelets && !this.isReplaying) this.setFacelets(this.lastFacelets);
+  }
+
   public applyGyroQuaternion(q: { x: number; y: number; z: number; w: number }) {
     const mapped = new THREE.Quaternion(q.x, q.z, -q.y, q.w).normalize();
     this.lastMappedGyroQ = mapped;
@@ -389,6 +406,10 @@ export class SmartCube3D {
       return hasU ? 'top-only' : 'all';
     }
 
+    if (this.mode === 'cross') {
+      return hasD && colors.length === 2 ? 'all' : 'dim';
+    }
+
     if (this.mode === 'zbls') {
       if (!hasU) return 'all';
       return colors.length === 2 ? 'top-only' : 'dim';
@@ -425,7 +446,7 @@ export class SmartCube3D {
         const showColor = vis === 'all' || (vis === 'top-only' && ch === cU);
 
         if (showColor) {
-          s.mat.color.setHex(STICKER_HEX[ch] ?? 0x888888);
+          s.mat.color.setHex(PALETTE_HEX[this.palette][ch] ?? 0x888888);
           s.mat.roughness = 0.13;
           s.mat.clearcoat = 1.0;
           s.mat.clearcoatRoughness = 0.045;

@@ -801,3 +801,75 @@ body.zen-mode .mobile-bottom-nav { display: none !important; }
   font-weight: 700;
   color: var(--emerald);
 }
+
+/* =========================================================
+   PATCH 2: UNIVERSAL INCLUSIVITY & MANUAL TIMER STYLES
+   ========================================================= */
+.bt-notice {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: rgba(251, 191, 36, 0.1);
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  font-size: 0.84rem;
+}
+.bt-notice strong { display: block; color: var(--amber); margin-bottom: 2px; }
+.bt-notice span { color: var(--text); }
+.bt-notice-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.manual-pad {
+  width: 100%;
+  max-width: 480px;
+  min-height: 54px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: rgba(34, 211, 238, 0.1);
+  border: 1.5px dashed rgba(34, 211, 238, 0.45);
+  color: var(--cyan);
+  font-size: 0.9rem;
+  font-weight: 700;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  transition: all 0.14s ease;
+}
+.manual-pad.holding {
+  background: rgba(251, 191, 36, 0.18);
+  border-color: var(--amber);
+  color: var(--amber);
+}
+.manual-pad.armed {
+  background: rgba(52, 211, 153, 0.22);
+  border-style: solid;
+  border-color: var(--emerald);
+  color: var(--emerald);
+  box-shadow: 0 0 22px rgba(52, 211, 153, 0.3);
+}
+.manual-pad.running {
+  background: rgba(239, 68, 68, 0.18);
+  border-style: solid;
+  border-color: var(--red);
+  color: var(--red);
+}
+
+.mac-help { margin-top: 6px; font-size: 0.75rem; color: var(--cyan); }
+.mac-help summary { cursor: pointer; user-select: none; }
+.mac-help span { display: block; margin-top: 5px; color: var(--muted); line-height: 1.45; }
+.mac-help code {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: rgba(148, 163, 184, 0.14);
+  color: var(--text);
+}
+
+button.active-pill {
+  background: rgba(34, 211, 238, 0.18);
+  border-color: rgba(34, 211, 238, 0.5);
+  color: var(--cyan);
+}

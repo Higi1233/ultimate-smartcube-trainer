@@ -6,7 +6,9 @@
   type MacAddressProvider,
 } from 'gan-web-bluetooth';
 
-const DEFAULT_MAC = 'DC:32:62:F7:3D:85';
+export function isWebBluetoothSupported(): boolean {
+  return typeof navigator !== 'undefined' && 'bluetooth' in navigator;
+}
 
 export async function connectGanI4(
   onEvent: (event: GanCubeEvent) => void,
@@ -14,7 +16,8 @@ export async function connectGanI4(
 ): Promise<GanCubeConnection> {
   const macProvider: MacAddressProvider = async (_device, isFallbackCall) => {
     if (isFallbackCall) {
-      return (overrideMac || localStorage.getItem('gan_mac') || DEFAULT_MAC).toUpperCase();
+      const saved = (overrideMac || localStorage.getItem('gan_mac') || '').trim().toUpperCase();
+      return saved || null;
     }
     return null;
   };

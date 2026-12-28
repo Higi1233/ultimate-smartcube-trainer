@@ -1,6 +1,9 @@
 ﻿import type { TrainerMode } from './goalDetectors';
 import type { OrientationMode } from './cubeEngine';
 import type { TargetSlotOption } from './xcrossGen';
+import type { HandStyle } from './algScorer';
+
+export type ColorPalette = 'standard' | 'high-contrast';
 
 export interface SolveRecord {
   id: string;
@@ -23,6 +26,7 @@ export interface AppSettings {
   mac: string;
   mode: TrainerMode;
   orientation: OrientationMode;
+  crossDepth: number;
   xcrossDepth: number;
   targetSlot: TargetSlotOption;
   gyro: boolean;
@@ -33,16 +37,20 @@ export interface AppSettings {
   smartSRS: boolean;
   dailyGoal: number;
   showSim: boolean;
+  manualMode: boolean;
+  handStyle: HandStyle;
+  colorPalette: ColorPalette;
 }
 
 const SETTINGS_KEY = 'smartcube_trainer_settings_v2';
 const HISTORY_KEY = 'smartcube_trainer_history_v2';
-const MAX_HISTORY = 400;
+const MAX_HISTORY = 500;
 
 export const DEFAULT_SETTINGS: AppSettings = {
-  mac: 'DC:32:62:F7:3D:85',
+  mac: '',
   mode: 'xcross',
   orientation: 'white-bottom',
+  crossDepth: 4,
   xcrossDepth: 5,
   targetSlot: 'FR',
   gyro: true,
@@ -53,6 +61,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
   smartSRS: true,
   dailyGoal: 25,
   showSim: false,
+  manualMode: false,
+  handStyle: 'RH',
+  colorPalette: 'standard',
 };
 
 export function loadSettings(): AppSettings {
@@ -71,7 +82,7 @@ export function loadSettings(): AppSettings {
 export function saveSettings(s: AppSettings) {
   try {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(s));
-    localStorage.setItem('gan_mac', s.mac);
+    if (s.mac.trim()) localStorage.setItem('gan_mac', s.mac.trim());
   } catch {
     // Ignore storage quota issues
   }
@@ -94,6 +105,38 @@ export function saveHistory(records: SolveRecord[]) {
   } catch {
     // Ignore storage quota issues
   }
+}
+
+export function exportBackupJSON(records: SolveRecord[], currentSettings: AppSettings): string {
+  return JSON.stringify(
+    {
+      app: 'SmartCube Studio',
+      version: 2,
+      exportedAt: new Date().toISOString(),
+      settings: currentSettings,
+      history: records,
+    },
+    null,
+    2
+  );
+}
+
+export function importBackupJSON(rawText: string): {
+  history: SolveRecord[];
+  settings?: Partial<AppSettings>;
+} {
+  const parsed = JSON.parse(rawText);
+  if (!parsed || !Array.isArray(parsed.history)) {
+    throw new Error('Invalid backup file: missing history array.');
+  }
+  const validHistory: SolveRecord[] = parsed.history.filter(
+    (r: unknown): r is SolveRecord =>
+      Boolean(r && typeof r === 'object' && typeof (r as SolveRecord).id === 'string' && typeof (r as SolveRecord).headlineSec === 'number')
+  );
+  return {
+    history: validHistory.slice(0, MAX_HISTORY),
+    settings: parsed.settings && typeof parsed.settings === 'object' ? parsed.settings : undefined,
+  };
 }
 
 function trimmedAverage(values: number[]): number | null {
@@ -124,7 +167,8 @@ export function computeModeKPIs(records: SolveRecord[], mode: TrainerMode): Mode
   const mean = times.reduce((a, b) => a + b, 0) / times.length;
   const ao5 = list.length >= 5 ? trimmedAverage(times.slice(0, 5)) : null;
   const ao12 = list.length >= 12 ? trimmedAverage(times.slice(0, 12)) : null;
-  const avgTps = list.reduce((a, r) => a + r.tps, 0) / list.length;
+  const tpsList = list.filter((r) => r.tps > 0);
+  const avgTps = tpsList.length > 0 ? tpsList.reduce((a, r) => a + r.tps, 0) / tpsList.length : null;
   return { count: list.length, best, ao5, ao12, mean, avgTps };
 }
 

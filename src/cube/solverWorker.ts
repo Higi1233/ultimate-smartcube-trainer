@@ -337,6 +337,99 @@ function generateExactXCross(depth: number, slotOption: SlotKey | 'ANY') {
   };
 }
 
+function solveCrossExact(
+  e0Init: number,
+  e1Init: number,
+  e2Init: number,
+  e3Init: number,
+  maxSolutions: number
+): { optimalDepth: number; solutions: string[] } {
+  const opt = CROSS_DIST[((e0Init * 24 + e1Init) * 24 + e2Init) * 24 + e3Init];
+  if (opt === 255) return { optimalDepth: -1, solutions: [] };
+
+  const path: number[] = [];
+  const solutions: string[] = [];
+
+  function dfs(e0: number, e1: number, e2: number, e3: number, rem: number, lastFace: number, prevFace: number): void {
+    if (solutions.length >= maxSolutions) return;
+    if (CROSS_DIST[((e0 * 24 + e1) * 24 + e2) * 24 + e3] > rem) return;
+    if (rem === 0) {
+      if (e0 === 8 && e1 === 10 && e2 === 12 && e3 === 14) {
+        solutions.push(path.map((m) => ALL_18_MOVES[m]).join(' '));
+      }
+      return;
+    }
+    for (let m = 0; m < 18; m++) {
+      const f = MOVE_FACE_IDX[m];
+      if (f === lastFace) continue;
+      if (f === prevFace && OPP_FACE_IDX[f] === lastFace) continue;
+      if (OPP_FACE_IDX[f] === lastFace && f < lastFace) continue;
+      const em = EDGE_MOVE[m];
+      path.push(m);
+      dfs(em[e0], em[e1], em[e2], em[e3], rem - 1, f, lastFace);
+      path.pop();
+      if (solutions.length >= maxSolutions) return;
+    }
+  }
+
+  dfs(e0Init, e1Init, e2Init, e3Init, opt, -1, -1);
+  return { optimalDepth: opt, solutions };
+}
+
+function generateExactCross(depth: number) {
+  buildXCrossTables();
+  const targetDepth = Math.max(1, Math.min(8, Math.round(depth)));
+  const walkSteps = targetDepth >= 7 ? targetDepth + 3 : targetDepth + 1;
+
+  for (let attempt = 0; attempt < 400; attempt++) {
+    let e0 = 8, e1 = 10, e2 = 12, e3 = 14;
+    const scrambleMoves: string[] = [];
+    let prevFace = -1;
+    let prevPrevFace = -1;
+
+    for (let step = 0; step < walkSteps; step++) {
+      const validMoves: number[] = [];
+      for (let m = 0; m < 18; m++) {
+        const f = MOVE_FACE_IDX[m];
+        if (step === 0 && f === 0) continue;
+        if (f === prevFace) continue;
+        if (f === prevPrevFace && OPP_FACE_IDX[f] === prevFace) continue;
+        validMoves.push(m);
+      }
+      const m = pick(validMoves);
+      const em = EDGE_MOVE[m];
+      e0 = em[e0]; e1 = em[e1]; e2 = em[e2]; e3 = em[e3];
+      scrambleMoves.push(ALL_18_MOVES[m]);
+      prevPrevFace = prevFace;
+      prevFace = MOVE_FACE_IDX[m];
+    }
+
+    const opt = CROSS_DIST[((e0 * 24 + e1) * 24 + e2) * 24 + e3];
+    if (opt !== targetDepth) continue;
+
+    const solved = solveCrossExact(e0, e1, e2, e3, 4);
+    const bgMoves: string[] = [];
+    for (let i = 0; i < 14; i++) {
+      bgMoves.push(pick(['U', "U'", 'U2']));
+      bgMoves.push(pick(SLOT_TRIGGERS[pick(SLOTS)]));
+    }
+    bgMoves.push(pick(['U', "U'", 'U2']));
+
+    return {
+      depth: targetDepth,
+      setupFromSolved: `${bgMoves.join(' ')} ${scrambleMoves.join(' ')}`,
+      optimalSolutions: solved.solutions,
+    };
+  }
+
+  const fallback = "F R' D2 L B' U2 F' R".split(' ').slice(0, targetDepth).join(' ');
+  return {
+    depth: targetDepth,
+    setupFromSolved: fallback,
+    optimalSolutions: [invertAlg(fallback)],
+  };
+}
+
 function initAll() {
   buildXCrossTables();
   if (!kociembaReady) {
@@ -350,6 +443,16 @@ self.onmessage = (e: MessageEvent) => {
   const msg = e.data;
   if (msg.type === 'INIT') {
     initAll();
+    return;
+  }
+
+  if (msg.type === 'GEN_CROSS') {
+    try {
+      const result = generateExactCross(msg.depth);
+      self.postMessage({ type: 'CROSS_RESULT', id: msg.id, ...result });
+    } catch (err) {
+      self.postMessage({ type: 'CROSS_ERROR', id: msg.id, error: String(err) });
+    }
     return;
   }
 

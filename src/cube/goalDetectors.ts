@@ -1,4 +1,4 @@
-﻿export type TrainerMode = 'xcross' | 'zbls' | 'oll' | 'pll' | 'zbll';
+﻿export type TrainerMode = 'cross' | 'xcross' | 'zbls' | 'oll' | 'pll' | 'zbll';
 
 const CROSS_EDGES: [number, number, number][] = [
   [28, 25, 22],
@@ -16,7 +16,7 @@ const F2L_SLOTS = {
 
 export type SlotKey = keyof typeof F2L_SLOTS;
 
-const isCrossSolved = (f: string): boolean =>
+export const isCrossSolved = (f: string): boolean =>
   CROSS_EDGES.every(([dIdx, sideIdx, centerIdx]) => f[dIdx] === f[31] && f[sideIdx] === f[centerIdx]);
 
 const isSlotSolved = (f: string, slot: SlotKey): boolean => {
@@ -50,6 +50,8 @@ export function checkGoal(
   opts: { targetSlot?: SlotKey | 'ANY'; strictAUF?: boolean } = {}
 ): boolean {
   switch (mode) {
+    case 'cross':
+      return isCrossSolved(f);
     case 'xcross': {
       if (!isCrossSolved(f)) return false;
       if (!opts.targetSlot || opts.targetSlot === 'ANY') {

@@ -1,6 +1,6 @@
 ﻿import './style.css';
 import type { GanCubeConnection, GanCubeEvent } from 'gan-web-bluetooth';
-import { connectGanI4, cubeTimestampLinearFit } from './cube/ganConnection';
+import { connectGanI4, cubeTimestampLinearFit, isWebBluetoothSupported } from './cube/ganConnection';
 import { checkGoal, type TrainerMode } from './cube/goalDetectors';
 import {
   advanceScrambleQueue,
@@ -14,18 +14,29 @@ import {
   SOLVED_FACELETS,
   targetHardwareFromUserAlg,
 } from './cube/cubeEngine';
-import { CASE_BANK, getGroupsForMode, type TrainerCase } from './cube/cases';
-import { type TargetSlotOption } from './cube/xcrossGen';
+import {
+  BEGINNER_PRESETS,
+  CASE_BANK,
+  getGroupsForMode,
+  getStyledCase,
+  type AlgMode,
+  type TrainerCase,
+} from './cube/cases';
+import type { TargetSlotOption } from './cube/xcrossGen';
+import type { HandStyle } from './cube/algScorer';
 import { SmartCube3D } from './cube/cube3d';
 import { soundFX } from './cube/audio';
 import { syncWakeLock, triggerHaptic } from './cube/wakeLock';
 import {
   computeModeKPIs,
+  exportBackupJSON,
+  importBackupJSON,
   loadHistory,
   loadSettings,
   pickSmartCase,
   saveHistory,
   saveSettings,
+  type ColorPalette,
   type SolveRecord,
 } from './cube/statsStore';
 import {
@@ -38,7 +49,6 @@ import {
 type PageId = 'home' | 'train' | 'library' | 'stats' | 'settings';
 type Phase = 'SCRAMBLE' | 'READY' | 'SOLVING' | 'SOLVED';
 type MovePacket = Extract<GanCubeEvent, { type: 'MOVE' }>;
-type AlgMode = Exclude<TrainerMode, 'xcross'>;
 
 const settings = loadSettings();
 let history: SolveRecord[] = loadHistory();
@@ -53,6 +63,10 @@ let autoChain = settings.autoChain;
 let smartSRS = settings.smartSRS;
 let dailyGoal = settings.dailyGoal;
 let showSim = settings.showSim;
+let manualMode = settings.manualMode;
+let handStyle: HandStyle = settings.handStyle;
+let colorPalette: ColorPalette = settings.colorPalette;
+let crossDepth = settings.crossDepth;
 let xcrossDepth = settings.xcrossDepth;
 let targetSlot: TargetSlotOption = settings.targetSlot;
 soundFX.enabled = settings.sound;
@@ -66,6 +80,12 @@ const selectedSubsets: Record<AlgMode, Set<string>> = {
   oll: new Set(),
   pll: new Set(),
   zbll: new Set(),
+};
+const active2LookPreset: Record<AlgMode, boolean> = {
+  zbls: false,
+  oll: false,
+  pll: false,
+  zbll: false,
 };
 
 let hardwareFacelets = SOLVED_FACELETS;
@@ -90,6 +110,11 @@ let solveMoves: string[] = [];
 let solveHardwarePackets: MovePacket[] = [];
 let solveLocalTimestamps: number[] = [];
 
+// Manual Stackmat Timer hold state
+let manualHoldTimer: number | null = null;
+let manualArmed = false;
+let manualJustStoppedAt = 0;
+
 let needsInitialChain = false;
 let resetIgnoreUntil = 0;
 
@@ -100,6 +125,7 @@ let solverReady = false;
 let chainReqId = 0;
 let latestChainToken = 0;
 const pendingChains = new Map<number, (alg: string) => void>();
+const pendingCross = new Map<number, (res: { depth: number; setupFromSolved: string; optimalSolutions: string[] }) => void>();
 const pendingXCross = new Map<number, (res: { slot: 'FR' | 'FL' | 'BR' | 'BL'; depth: number; setupFromSolved: string; optimalSolutions: string[] }) => void>();
 
 // DOM refs
@@ -109,11 +135,15 @@ const batteryBadge = document.getElementById('battery-badge')!;
 const solverBadge = document.getElementById('solver-badge')!;
 const navStreakPill = document.getElementById('nav-streak-pill')!;
 const navGoalPill = document.getElementById('nav-goal-pill')!;
+const btNotice = document.getElementById('bt-notice')!;
 const connectBtn = document.getElementById('connect-btn') as HTMLButtonElement;
 const homeConnectBtn = document.getElementById('home-connect-btn') as HTMLButtonElement;
 const settingsConnectBtn = document.getElementById('settings-connect-btn') as HTMLButtonElement;
 
 const macInput = document.getElementById('mac-input') as HTMLInputElement;
+const inputModeSelect = document.getElementById('input-mode-select') as HTMLSelectElement;
+const handStyleSelect = document.getElementById('hand-style-select') as HTMLSelectElement;
+const paletteSelect = document.getElementById('palette-select') as HTMLSelectElement;
 const orientationSelect = document.getElementById('orientation-select') as HTMLSelectElement;
 const dailyGoalSelect = document.getElementById('daily-goal-select') as HTMLSelectElement;
 const gyroToggle = document.getElementById('gyro-toggle') as HTMLInputElement;
@@ -124,11 +154,15 @@ const cnToggle = document.getElementById('cn-toggle') as HTMLInputElement;
 const aufToggle = document.getElementById('auf-toggle') as HTMLInputElement;
 const simToggle = document.getElementById('sim-toggle') as HTMLInputElement;
 const simDrawer = document.getElementById('sim-drawer')!;
+const manualQuickBtn = document.getElementById('manual-quick-btn') as HTMLButtonElement;
+const manualPadBtn = document.getElementById('manual-pad-btn') as HTMLButtonElement;
 
 const xcrossBar = document.getElementById('xcross-bar')!;
+const slotCtxGroup = document.getElementById('slot-ctx-group')!;
 const subsetBar = document.getElementById('subset-bar')!;
 const subsetLabel = document.getElementById('subset-label')!;
 const subsetPills = document.getElementById('subset-pills')!;
+const subset2LookBtn = document.getElementById('subset-2look-btn') as HTMLButtonElement;
 const activeCountBadge = document.getElementById('active-count-badge')!;
 
 const caseGroupEl = document.getElementById('case-group')!;
@@ -172,14 +206,19 @@ function showToast(message: string, isPB = false) {
   el.className = isPB ? 'toast pb' : 'toast';
   el.textContent = message;
   toastContainer.appendChild(el);
-  window.setTimeout(() => el.remove(), 3000);
+  window.setTimeout(() => el.remove(), 3100);
+}
+
+function getActiveDepth(): number {
+  return mode === 'cross' ? crossDepth : xcrossDepth;
 }
 
 function persistSettings() {
   saveSettings({
-    mac: macInput.value.trim() || settings.mac,
+    mac: macInput.value.trim(),
     mode,
     orientation,
+    crossDepth,
     xcrossDepth,
     targetSlot,
     gyro: gyroToggle.checked,
@@ -190,7 +229,26 @@ function persistSettings() {
     smartSRS,
     dailyGoal,
     showSim,
+    manualMode,
+    handStyle,
+    colorPalette,
   });
+}
+
+function syncManualUI() {
+  inputModeSelect.value = manualMode ? 'manual' : 'smart';
+  manualQuickBtn.classList.toggle('active-pill', manualMode);
+  manualQuickBtn.textContent = manualMode ? 'Manual: ON' : 'Manual Timer';
+  manualPadBtn.classList.toggle('hidden', !manualMode);
+  if (!manualMode) {
+    manualPadBtn.className = 'manual-pad hidden';
+  } else if (phase === 'SOLVING') {
+    manualPadBtn.className = 'manual-pad running';
+    manualPadBtn.textContent = 'Tap or Press Any Key to STOP';
+  } else {
+    manualPadBtn.className = 'manual-pad';
+    manualPadBtn.textContent = 'Hold Spacebar or Press & Hold Here to Start';
+  }
 }
 
 function navigateTo(page: PageId) {
@@ -211,9 +269,7 @@ function navigateTo(page: PageId) {
   }
 
   if (page === 'home') renderHomeDashboard();
-  if (page === 'train') {
-    requestAnimationFrame(() => cube3d.refreshSize());
-  }
+  if (page === 'train') requestAnimationFrame(() => cube3d.refreshSize());
   if (page === 'library') renderLibrary();
   if (page === 'stats') {
     statsMode = mode;
@@ -248,7 +304,11 @@ function getCurrentDisplayFacelets(): string {
 }
 
 function getFilteredPool(m: AlgMode): TrainerCase[] {
-  const all = CASE_BANK[m];
+  const all = CASE_BANK[m].map((c) => getStyledCase(c, handStyle));
+  const preset = BEGINNER_PRESETS[m];
+  if (active2LookPreset[m] && preset) {
+    return all.filter((c) => preset.ids.has(c.id));
+  }
   const active = selectedSubsets[m];
   if (active.size === 0) return all;
   const filtered = all.filter((c) => active.has(c.group));
@@ -282,11 +342,12 @@ function renderHomeDashboard() {
   document.getElementById('home-total-solves')!.textContent = String(history.length);
 
   const cards: { id: TrainerMode; title: string; tag: string; desc: string; scope: string }[] = [
-    { id: 'xcross', title: 'XCross Trainer', tag: '1–8 Moves', desc: 'Progressive overload cross + 1st F2L slot targeting with instant chaining.', scope: 'Infinite Procedural' },
+    { id: 'cross', title: 'Cross Trainer', tag: 'Beginner · 1–8m', desc: 'Exact optimal 1–8 move Cross drills with blindfold inspection and strict retry gate.', scope: 'Exact IDA*' },
+    { id: 'xcross', title: 'XCross Trainer', tag: '1–8 Moves', desc: 'Progressive overload cross + 1st F2L slot targeting with exact optimal diagnostics.', scope: 'Exact IDA*' },
     { id: 'zbls', title: 'ZBLS Trainer', tag: 'Last Slot + EO', desc: 'Solve final F2L pair while orienting all four last-layer edges smoothly.', scope: `${CASE_BANK.zbls.length} Cases` },
-    { id: 'oll', title: 'OLL Trainer', tag: 'Orientation', desc: 'All 57 modern fingertrick-optimized OLLs grouped by shape.', scope: `${CASE_BANK.oll.length} Cases` },
-    { id: 'pll', title: 'PLL Trainer', tag: 'Permutation', desc: 'All 21 tournament PLLs with RUD G-perms and Recognition/Exec splits.', scope: `${CASE_BANK.pll.length} Cases` },
-    { id: 'zbll', title: 'ZBLL Trainer', tag: '1-Look LL', desc: 'Full COLL-grouped ZBLL vault prioritized for fluid fingertricks.', scope: `${CASE_BANK.zbll.length} Cases` },
+    { id: 'oll', title: 'OLL Trainer', tag: '2-Look & Full', desc: 'Beginner 2-Look OLL preset plus all 57 fingertrick-ranked OLL algorithms.', scope: `${CASE_BANK.oll.length} Cases` },
+    { id: 'pll', title: 'PLL Trainer', tag: '2-Look & Full', desc: 'Beginner 2-Look PLL preset plus all 21 tournament PLLs with Recog/Exec splits.', scope: `${CASE_BANK.pll.length} Cases` },
+    { id: 'zbll', title: 'ZBLL Trainer', tag: '1-Look LL', desc: 'Full COLL-grouped ZBLL vault prioritized for RH, LH, or OH ergonomics.', scope: `${CASE_BANK.zbll.length} Cases` },
   ];
 
   const bento = document.getElementById('home-bento-grid')!;
@@ -313,7 +374,7 @@ function renderHomeDashboard() {
   const recentEl = document.getElementById('home-recent-list')!;
   const recent = history.slice(0, 4);
   if (recent.length === 0) {
-    recentEl.innerHTML = `<div class="recent-card"><div><strong>No solves logged yet</strong><span>Launch any discipline above to start your streak</span></div></div>`;
+    recentEl.innerHTML = `<div class="recent-card"><div><strong>No solves logged yet</strong><span>Launch any discipline above—smart cube or regular cube</span></div></div>`;
   } else {
     recentEl.innerHTML = recent
       .map(
@@ -321,7 +382,7 @@ function renderHomeDashboard() {
           <div class="recent-card">
             <div>
               <strong>${r.caseName}</strong>
-              <span>${r.moves.length}m · ${r.tps.toFixed(2)} TPS</span>
+              <span>${r.moves.length > 0 ? `${r.moves.length}m · ${r.tps.toFixed(2)} TPS` : 'Manual Timer'}</span>
             </div>
             <div class="recent-time">${r.headlineSec.toFixed(2)}s</div>
           </div>
@@ -332,15 +393,19 @@ function renderHomeDashboard() {
 }
 
 function renderLibrary() {
-  const all = CASE_BANK[libMode];
+  const all = CASE_BANK[libMode].map((c) => getStyledCase(c, handStyle));
   const groups = getGroupsForMode(libMode);
 
   document.querySelectorAll<HTMLButtonElement>('#lib-mode-tabs button').forEach((b) => {
     b.classList.toggle('active', b.dataset.libMode === libMode);
   });
 
+  const preset = BEGINNER_PRESETS[libMode];
   libGroupPills.innerHTML =
     `<button data-lib-group="ALL" class="${libGroupFilter === 'ALL' ? 'active' : ''}">All (${all.length})</button>` +
+    (preset
+      ? `<button data-lib-group="__2LOOK__" class="${libGroupFilter === '__2LOOK__' ? 'active' : ''}">${preset.label}</button>`
+      : '') +
     groups
       .map(
         ({ group, count }) =>
@@ -350,7 +415,8 @@ function renderLibrary() {
 
   const q = libSearch.value.trim().toLowerCase();
   let list = all.filter((c) => {
-    if (libGroupFilter !== 'ALL' && c.group !== libGroupFilter) return false;
+    if (libGroupFilter === '__2LOOK__' && preset && !preset.ids.has(c.id)) return false;
+    else if (libGroupFilter !== 'ALL' && libGroupFilter !== '__2LOOK__' && c.group !== libGroupFilter) return false;
     if (!q) return true;
     return (
       c.name.toLowerCase().includes(q) ||
@@ -362,7 +428,7 @@ function renderLibrary() {
   if (libSort.value === 'smooth') list = [...list].sort((a, b) => b.smoothness - a.smoothness || a.stm - b.stm);
   else if (libSort.value === 'stm') list = [...list].sort((a, b) => a.stm - b.stm || b.smoothness - a.smoothness);
 
-  libCount.textContent = `${list.length} cases`;
+  libCount.textContent = `${list.length} cases (${handStyle})`;
 
   const caseStats = new Map<string, { count: number; best: number }>();
   for (const r of history) {
@@ -425,13 +491,20 @@ function renderStatsPage() {
   historyList.innerHTML = modeRecords
     .slice(0, 60)
     .map((r) => {
-      const isXCross = r.mode === 'xcross';
-      const optMark = isXCross && r.targetDepth && r.moves.length <= r.targetDepth ? ' ✓' : '';
-      const preLine = isXCross
-        ? `Insp ${r.preSec.toFixed(2)}s · ${r.moves.length}m HTM${optMark} (${r.tps.toFixed(2)} TPS)`
-        : `Recog ${r.preSec.toFixed(2)}s · Exec ${r.execSec.toFixed(2)}s · ${r.moves.length}m (${r.tps.toFixed(2)} TPS)`;
-      const refLabel = isXCross ? 'Ref' : 'Best';
+      const isCrossLike = r.mode === 'cross' || r.mode === 'xcross';
+      const optMark = isCrossLike && r.targetDepth && r.moves.length > 0 && r.moves.length <= r.targetDepth ? ' ✓' : '';
+      const preLine =
+        r.moves.length === 0
+          ? `Manual Timer Solve`
+          : isCrossLike
+          ? `Insp ${r.preSec.toFixed(2)}s · ${r.moves.length}m HTM${optMark} (${r.tps.toFixed(2)} TPS)`
+          : `Recog ${r.preSec.toFixed(2)}s · Exec ${r.execSec.toFixed(2)}s · ${r.moves.length}m (${r.tps.toFixed(2)} TPS)`;
+      const refLabel = isCrossLike ? 'Optimal' : 'Best';
       const pauseTag = r.pauses > 0 ? `<span class="pause-tag">${r.pauses} pause${r.pauses > 1 ? 's' : ''} >300ms</span>` : '<span></span>';
+      const replayBtn =
+        r.moves.length > 0
+          ? `<button class="ghost sm" data-replay-id="${r.id}">▶ Replay 3D</button>`
+          : '';
 
       return `
         <div class="history-item">
@@ -440,11 +513,11 @@ function renderStatsPage() {
             <span class="history-time">${r.headlineSec.toFixed(2)}s</span>
           </div>
           <div class="history-sub">${preLine}</div>
-          <div class="history-sub">You: ${r.moves.join(' ')}</div>
+          ${r.moves.length > 0 ? `<div class="history-sub">You: ${r.moves.join(' ')}</div>` : ''}
           <div class="history-sub">${refLabel}: ${r.refAlg}</div>
           <div class="history-actions">
             ${pauseTag}
-            <button class="ghost sm" data-replay-id="${r.id}">▶ Replay 3D</button>
+            ${replayBtn}
           </div>
         </div>
       `;
@@ -453,14 +526,31 @@ function renderStatsPage() {
 }
 
 function renderSubsetBar() {
-  if (mRecogLabel) mRecogLabel.textContent = mode === 'xcross' ? 'Insp' : 'Recog';
-  if (mode === 'xcross') {
+  const isCrossLike = mode === 'cross' || mode === 'xcross';
+  if (mRecogLabel) mRecogLabel.textContent = isCrossLike ? 'Insp' : 'Recog';
+
+  if (isCrossLike) {
     xcrossBar.classList.remove('hidden');
     subsetBar.classList.add('hidden');
+    slotCtxGroup.classList.toggle('hidden', mode === 'cross');
+    const depth = getActiveDepth();
+    document.querySelectorAll<HTMLButtonElement>('#depth-pills button').forEach((b) => {
+      b.classList.toggle('active', Number(b.dataset.depth) === depth);
+    });
     return;
   }
+
   xcrossBar.classList.add('hidden');
   subsetBar.classList.remove('hidden');
+
+  const preset = BEGINNER_PRESETS[mode];
+  if (preset) {
+    subset2LookBtn.classList.remove('hidden');
+    subset2LookBtn.textContent = preset.label;
+    subset2LookBtn.classList.toggle('active-pill', active2LookPreset[mode]);
+  } else {
+    subset2LookBtn.classList.add('hidden');
+  }
 
   const groups = getGroupsForMode(mode);
   const active = selectedSubsets[mode];
@@ -470,7 +560,7 @@ function renderSubsetBar() {
 
   subsetPills.innerHTML = groups
     .map(({ group, count }) => {
-      const isActive = active.size === 0 || active.has(group);
+      const isActive = !active2LookPreset[mode] && (active.size === 0 || active.has(group));
       return `<button data-group="${group}" class="${isActive ? 'active' : ''}">${group} (${count})</button>`;
     })
     .join('');
@@ -478,8 +568,9 @@ function renderSubsetBar() {
 
 function renderReferenceBannerAndSlots() {
   const spec = ORIENTATION_SPECS[orientation];
+  const frontSwatch = colorPalette === 'high-contrast' ? '#00d9b8' : spec.frontHex;
   refBanner.innerHTML = `
-    <span class="ref-chip"><span class="swatch" style="background:${spec.frontHex}"></span>Green F</span>
+    <span class="ref-chip"><span class="swatch" style="background:${frontSwatch}"></span>Green F</span>
     <span class="ref-chip"><span class="swatch" style="background:${spec.topHex}"></span>${spec.topColor} U</span>
     <span class="ref-chip"><span class="swatch" style="background:${spec.bottomHex}"></span>${spec.bottomColor} D</span>
   `;
@@ -503,6 +594,14 @@ function remapAlgForOrientation(alg: string, orient: OrientationMode): string {
     .filter(Boolean)
     .map((m) => remapMoveForOrientation(m, orient))
     .join(' ');
+}
+
+function requestExactCross(depth: number): Promise<{ depth: number; setupFromSolved: string; optimalSolutions: string[] }> {
+  return new Promise((resolve) => {
+    const id = ++chainReqId;
+    pendingCross.set(id, resolve);
+    solverWorker.postMessage({ type: 'GEN_CROSS', id, depth });
+  });
 }
 
 function requestExactXCross(depth: number, slot: TargetSlotOption): Promise<{ slot: 'FR' | 'FL' | 'BR' | 'BL'; depth: number; setupFromSolved: string; optimalSolutions: string[] }> {
@@ -536,6 +635,12 @@ solverWorker.onmessage = (e: MessageEvent) => {
       needsInitialChain = false;
       void rechainCurrentTarget();
     }
+  } else if (msg.type === 'CROSS_RESULT') {
+    const cb = pendingCross.get(msg.id);
+    if (cb) {
+      pendingCross.delete(msg.id);
+      cb({ depth: msg.depth, setupFromSolved: msg.setupFromSolved, optimalSolutions: msg.optimalSolutions });
+    }
   } else if (msg.type === 'XCROSS_RESULT') {
     const cb = pendingXCross.get(msg.id);
     if (cb) {
@@ -561,14 +666,21 @@ solverWorker.postMessage({ type: 'INIT' });
 
 function setPhase(next: Phase) {
   phase = next;
-  phasePill.textContent = next === 'READY' && mode === 'xcross' ? 'INSPECT' : next;
+  const isCrossLike = mode === 'cross' || mode === 'xcross';
+  phasePill.textContent =
+    manualMode && next === 'READY'
+      ? 'MANUAL READY'
+      : next === 'READY' && isCrossLike
+      ? 'INSPECT'
+      : next;
   phasePill.className = 'phase-pill';
   if (next === 'READY') phasePill.classList.add('ready');
   if (next === 'SOLVING' || next === 'SOLVED') phasePill.classList.add('solving');
+  syncManualUI();
 }
 
 function tickReady() {
-  if (phase !== 'READY') return;
+  if (phase !== 'READY' || manualMode) return;
   const elapsed = (performance.now() - readyAt) / 1000;
   mRecog.textContent = `${elapsed.toFixed(1)}s`;
   rafId = requestAnimationFrame(tickReady);
@@ -588,7 +700,7 @@ function enterReadyPhase(message: string) {
 }
 
 function renderScrambleBar() {
-  if (phase === 'READY' || phase === 'SOLVING' || phase === 'SOLVED') {
+  if (!manualMode && (phase === 'READY' || phase === 'SOLVING' || phase === 'SOLVED')) {
     scrambleBar.innerHTML = `<span class="mv done">Scramble Ready — Solve ${mode.toUpperCase()}!</span>`;
     return;
   }
@@ -598,22 +710,25 @@ function renderScrambleBar() {
   }
   scrambleBar.innerHTML = scrambleQueue
     .map((item, idx) => {
-      const cls = item.isRecovery ? 'mv recovery' : idx === 0 ? 'mv next' : 'mv';
+      const cls = manualMode ? 'mv' : item.isRecovery ? 'mv recovery' : idx === 0 ? 'mv next' : 'mv';
       return `<span class="${cls}">${item.move}</span>`;
     })
     .join('');
-  const activeMv = scrambleBar.querySelector('.mv.recovery, .mv.next') as HTMLElement | null;
-  if (activeMv && window.innerWidth <= 768) {
-    activeMv.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+
+  if (!manualMode) {
+    const activeMv = scrambleBar.querySelector('.mv.recovery, .mv.next') as HTMLElement | null;
+    if (activeMv && window.innerWidth <= 768) {
+      activeMv.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    }
   }
 }
 
 async function rechainCurrentTarget() {
   const token = ++latestChainToken;
-  masteryLocked = false;
-  diagnosticCard.classList.add('hidden');
   cancelAnimationFrame(rafId);
   cube3d.cancelReplay();
+  masteryLocked = false;
+  diagnosticCard.classList.add('hidden');
   setPhase('SCRAMBLE');
 
   getOrientedFacelets(targetHardwareFacelets, orientation, false);
@@ -621,10 +736,12 @@ async function rechainCurrentTarget() {
   scrambleQueue = [];
   renderScrambleBar();
   liveAlgEl.textContent = solverReady
-    ? 'Computing short transition scramble...'
+    ? 'Computing short ~18-move scramble...'
     : 'Warming up Kociemba solver (~2s) for a ~18-move scramble...';
 
-  const hwTransition = await requestChainedAlg(hardwareFacelets, targetHardwareFacelets);
+  // In Manual Mode, always compute a clean scramble from SOLVED so regular cube users get standard scrambles
+  const fromState = manualMode ? SOLVED_FACELETS : hardwareFacelets;
+  const hwTransition = await requestChainedAlg(fromState, targetHardwareFacelets);
   if (token !== latestChainToken) return;
   const displayTransitionAlg = remapAlgForOrientation(hwTransition, orientation);
 
@@ -633,6 +750,18 @@ async function rechainCurrentTarget() {
     .split(/\s+/)
     .filter(Boolean)
     .map((m) => ({ move: m }));
+
+  if (manualMode) {
+    // Preview the exact scrambled target state on the 3D cube for visual verification
+    const targetDisplay = getOrientedFacelets(targetHardwareFacelets, orientation, false)[0];
+    startDisplayFacelets = targetDisplay;
+    cube3d.setFacelets(targetDisplay);
+    readyAt = performance.now();
+    setPhase('READY');
+    renderScrambleBar();
+    liveAlgEl.textContent = 'Scramble your cube using the moves above, then hold Spacebar or the pad below.';
+    return;
+  }
 
   if (scrambleQueue.length === 0 && hardwareFacelets === targetHardwareFacelets) {
     enterReadyPhase('Target reached! Make your first turn to start timer.');
@@ -653,13 +782,26 @@ async function prepareNextCase(forcedCase?: TrainerCase) {
   }
   cancelAnimationFrame(rafId);
   cube3d.cancelReplay();
+  masteryLocked = false;
+  diagnosticCard.classList.add('hidden');
 
   const spec = ORIENTATION_SPECS[orientation];
   let groupLabel = '';
   currentAlt = '';
   currentHintMeta = '';
+  currentOptimalSolutions = [];
 
-  if (mode === 'xcross') {
+  if (mode === 'cross') {
+    caseNameEl.textContent = `Finding exact ${crossDepth}-move Cross...`;
+    const gen = await requestExactCross(crossDepth);
+    currentSetupFromSolved = gen.setupFromSolved;
+    currentOptimalSolutions = gen.optimalSolutions;
+    currentCaseId = `cross-${gen.depth}`;
+    currentCaseName = `Cross (${gen.depth}m Exact)`;
+    currentHint = gen.optimalSolutions[0] ?? '';
+    currentAlt = gen.optimalSolutions.slice(1).join('  |  ');
+    groupLabel = `CROSS · EXACT ${gen.depth} MOVES · ${spec.bottomColor.toUpperCase()} CROSS`;
+  } else if (mode === 'xcross') {
     caseNameEl.textContent = `Finding exact ${xcrossDepth}-move XCross...`;
     const gen = await requestExactXCross(xcrossDepth, targetSlot);
     currentSetupFromSolved = gen.setupFromSolved;
@@ -675,14 +817,16 @@ async function prepareNextCase(forcedCase?: TrainerCase) {
     groupLabel = `XCROSS · EXACT ${gen.depth} MOVES · ${spec.bottomColor.toUpperCase()} CROSS`;
   } else {
     const pool = getFilteredPool(mode);
-    const picked = forcedCase ?? pickSmartCase(pool, history, currentCaseId, smartSRS);
+    const picked = forcedCase
+      ? getStyledCase(forcedCase, handStyle)
+      : pickSmartCase(pool, history, currentCaseId, smartSRS);
     const preAuf = mode === 'zbls' ? '' : ['', 'U', "U'", 'U2'][Math.floor(Math.random() * 4)];
     currentSetupFromSolved = preAuf ? `${picked.setup} ${preAuf}` : picked.setup;
     currentCaseId = picked.id;
     currentCaseName = picked.name;
     currentHint = picked.hint;
     currentAlt = picked.alt || '';
-    currentHintMeta = `Smoothness ${picked.smoothness}/100 · ${picked.stm} STM`;
+    currentHintMeta = `${handStyle} Smoothness ${picked.smoothness}/100 · ${picked.stm} STM`;
     groupLabel = `${mode.toUpperCase()} · ${picked.group}`;
   }
 
@@ -690,7 +834,8 @@ async function prepareNextCase(forcedCase?: TrainerCase) {
 
   caseGroupEl.textContent = groupLabel;
   caseNameEl.textContent = currentCaseName;
-  const refPrefix = mode === 'xcross' ? 'Reference:' : 'Best Alg:';
+  const isCrossLike = mode === 'cross' || mode === 'xcross';
+  const refPrefix = isCrossLike ? 'Optimal:' : `Best (${handStyle}):`;
   hintBar.innerHTML = `
     <div><strong>${refPrefix}</strong> ${currentHint}${currentHintMeta ? `<span class="ergo-badge">${currentHintMeta}</span>` : ''}</div>
     ${currentAlt ? `<div class="alt-line"><strong>Alt:</strong> ${currentAlt}</div>` : ''}
@@ -703,7 +848,7 @@ async function prepareNextCase(forcedCase?: TrainerCase) {
   renderSubsetBar();
   renderReferenceBannerAndSlots();
   cube3d.setDisplayMode(mode, targetSlot);
-  cube3d.setFacelets(getCurrentDisplayFacelets());
+  if (!manualMode) cube3d.setFacelets(getCurrentDisplayFacelets());
 
   solveMoves = [];
   solveHardwarePackets = [];
@@ -751,7 +896,112 @@ function computePrecisionMetrics(fallbackExecSec: number): { execSec: number; pa
   return { execSec: fallbackExecSec, pauses };
 }
 
+function recordAndCelebrate(record: SolveRecord) {
+  const prevBest = computeModeKPIs(history, record.mode).best;
+  const isNewPB = prevBest !== null && record.headlineSec < prevBest;
+  const isCrossLike = record.mode === 'cross' || record.mode === 'xcross';
+  const isOptimal =
+    isCrossLike && record.moves.length > 0 && record.targetDepth !== undefined && record.moves.length <= record.targetDepth;
+
+  const earnedXp = calculateSolveXp(record);
+  const prevToday = computeEngagement(history).todayCount;
+  history.unshift(record);
+  saveHistory(history);
+  const nextEng = renderEngagementBadges();
+
+  if (isNewPB) {
+    triggerCelebrationBurst();
+    showToast(`New ${record.mode.toUpperCase()} PB: ${record.headlineSec.toFixed(2)}s (+${earnedXp} XP)`, true);
+  } else if (prevToday < dailyGoal && nextEng.todayCount >= dailyGoal) {
+    triggerCelebrationBurst();
+    showToast(`Daily Goal Complete (${dailyGoal} reps)!`, true);
+  } else if (isOptimal) {
+    showToast(`Optimal ${record.moves.length}-move ${record.mode.toUpperCase()}! (+${earnedXp} XP)`, true);
+  }
+}
+
+// Manual Stackmat Timer Controls
+function beginManualHold() {
+  if (!manualMode || activePage !== 'train') return;
+  if (phase === 'SOLVING') {
+    stopManualSolve();
+    return;
+  }
+  if (performance.now() - manualJustStoppedAt < 400) return;
+  if (manualHoldTimer !== null || manualArmed) return;
+
+  manualPadBtn.className = 'manual-pad holding';
+  manualPadBtn.textContent = 'Keep Holding...';
+  manualHoldTimer = window.setTimeout(() => {
+    manualHoldTimer = null;
+    manualArmed = true;
+    manualPadBtn.className = 'manual-pad armed';
+    manualPadBtn.textContent = 'READY — Release to Start!';
+    triggerHaptic(18);
+  }, 250);
+}
+
+function releaseManualHold() {
+  if (!manualMode || activePage !== 'train') return;
+  if (manualHoldTimer !== null) {
+    clearTimeout(manualHoldTimer);
+    manualHoldTimer = null;
+    manualPadBtn.className = 'manual-pad';
+    manualPadBtn.textContent = 'Hold Spacebar or Press & Hold Here to Start';
+    return;
+  }
+  if (manualArmed) {
+    manualArmed = false;
+    firstMoveAt = performance.now();
+    setPhase('SOLVING');
+    liveAlgEl.textContent = 'Timing... tap pad or press any key to stop.';
+    tickTimer();
+  }
+}
+
+function stopManualSolve() {
+  if (phase !== 'SOLVING') return;
+  cancelAnimationFrame(rafId);
+  const execSec = Math.max(0.01, (performance.now() - firstMoveAt) / 1000);
+  manualJustStoppedAt = performance.now();
+
+  timerDisplay.textContent = execSec.toFixed(2);
+  mExec.textContent = `${execSec.toFixed(2)}s`;
+  mMoves.textContent = '—';
+  mTps.textContent = '—';
+  setPhase('SOLVED');
+  soundFX.playSolved();
+  triggerHaptic([18, 35, 32]);
+
+  const isCrossLike = mode === 'cross' || mode === 'xcross';
+  recordAndCelebrate({
+    id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    ts: Date.now(),
+    mode,
+    caseId: currentCaseId,
+    caseName: currentCaseName,
+    preSec: 0,
+    execSec,
+    headlineSec: execSec,
+    moves: [],
+    tps: 0,
+    pauses: 0,
+    refAlg: currentHint,
+    targetDepth: isCrossLike ? getActiveDepth() : undefined,
+    startDisplayFacelets,
+  });
+
+  hintBar.classList.remove('hidden');
+  liveAlgEl.textContent = `Finished in ${execSec.toFixed(2)}s — click Next or hold again to continue.`;
+  if (autoChain) {
+    autoNextTimer = window.setTimeout(() => {
+      void prepareNextCase();
+    }, 1800);
+  }
+}
+
 function handleMove(displayMove: string, hardwareMove: string, rawPacket?: MovePacket) {
+  if (manualMode) return;
   hardwareFacelets = applyMove(hardwareFacelets, hardwareMove);
   cube3d.animateMove(displayMove, getCurrentDisplayFacelets());
 
@@ -806,11 +1056,9 @@ function handleMove(displayMove: string, hardwareMove: string, rawPacket?: MoveP
       const fallbackExec = (now - firstMoveAt) / 1000;
       const { execSec, pauses } = computePrecisionMetrics(fallbackExec);
       const tps = execSec > 0 ? solveMoves.length / execSec : 0;
-      const headlineSec = mode === 'xcross' ? execSec : preSec + execSec;
-
-      const prevBest = computeModeKPIs(history, mode).best;
-      const isNewPB = prevBest !== null && headlineSec < prevBest;
-      const isOptimalXCross = mode === 'xcross' && solveMoves.length <= xcrossDepth;
+      const isCrossLike = mode === 'cross' || mode === 'xcross';
+      const activeDepth = getActiveDepth();
+      const headlineSec = isCrossLike ? execSec : preSec + execSec;
 
       timerDisplay.textContent = execSec.toFixed(2);
       mExec.textContent = `${execSec.toFixed(2)}s`;
@@ -819,7 +1067,7 @@ function handleMove(displayMove: string, hardwareMove: string, rawPacket?: MoveP
       soundFX.playSolved();
       triggerHaptic([18, 35, 32]);
 
-      const record: SolveRecord = {
+      recordAndCelebrate({
         id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
         ts: Date.now(),
         mode,
@@ -832,35 +1080,20 @@ function handleMove(displayMove: string, hardwareMove: string, rawPacket?: MoveP
         tps,
         pauses,
         refAlg: currentHint,
-        targetDepth: mode === 'xcross' ? xcrossDepth : undefined,
+        targetDepth: isCrossLike ? activeDepth : undefined,
         startDisplayFacelets,
-      };
-      const earnedXp = calculateSolveXp(record);
-      const prevToday = computeEngagement(history).todayCount;
-      history.unshift(record);
-      saveHistory(history);
-      const nextEng = renderEngagementBadges();
+      });
 
-      if (isNewPB) {
-        triggerCelebrationBurst();
-        showToast(`New ${mode.toUpperCase()} PB: ${headlineSec.toFixed(2)}s (+${earnedXp} XP)`, true);
-      } else if (prevToday < dailyGoal && nextEng.todayCount >= dailyGoal) {
-        triggerCelebrationBurst();
-        showToast(`Daily Goal Complete (${dailyGoal} reps)!`, true);
-      } else if (isOptimalXCross) {
-        showToast(`Optimal ${solveMoves.length}-move XCross! (+${earnedXp} XP)`, true);
-      }
-
-      if (mode === 'xcross' && solveMoves.length > xcrossDepth) {
+      if (isCrossLike && solveMoves.length > activeDepth) {
         masteryLocked = true;
-        diagTitle.textContent = `You took ${solveMoves.length} moves on an exact ${xcrossDepth}-move XCross`;
+        diagTitle.textContent = `You took ${solveMoves.length} moves on an exact ${activeDepth}-move ${mode.toUpperCase()}`;
         diagYourSolve.textContent = `Your solve (${solveMoves.length}m): ${solveMoves.join(' ')}`;
         const opts = currentOptimalSolutions.length > 0 ? currentOptimalSolutions : [currentHint];
         diagOptList.innerHTML = opts
           .map(
             (alg, idx) => `
               <div class="diag-opt-row">
-                <span class="diag-opt-alg">Optimal #${idx + 1} (${xcrossDepth}m): ${alg}</span>
+                <span class="diag-opt-alg">Optimal #${idx + 1} (${activeDepth}m): ${alg}</span>
                 <button class="accent sm" data-watch-opt="${alg}">▶ Watch 3D</button>
               </div>
             `
@@ -868,7 +1101,7 @@ function handleMove(displayMove: string, hardwareMove: string, rawPacket?: MoveP
           .join('');
         diagnosticCard.classList.remove('hidden');
         liveAlgEl.textContent = 'Review the optimal solution(s) above, then retry this exact scramble.';
-        showToast(`Sub-optimal (${solveMoves.length}m vs ${xcrossDepth}m) — Retry required`);
+        showToast(`Sub-optimal (${solveMoves.length}m vs ${activeDepth}m) — Retry required`);
       } else if (autoChain) {
         liveAlgEl.textContent = 'Solved! Chaining next scramble...';
         autoNextTimer = window.setTimeout(() => {
@@ -891,9 +1124,9 @@ function onCubeEvent(event: GanCubeEvent) {
     if (!changed && !needsInitialChain) return;
 
     hardwareFacelets = event.facelets;
-    cube3d.setFacelets(getCurrentDisplayFacelets());
+    if (!manualMode) cube3d.setFacelets(getCurrentDisplayFacelets());
 
-    if (needsInitialChain && phase === 'SCRAMBLE') {
+    if (needsInitialChain && phase === 'SCRAMBLE' && !manualMode) {
       needsInitialChain = false;
       void rechainCurrentTarget();
     }
@@ -905,6 +1138,12 @@ function onCubeEvent(event: GanCubeEvent) {
 }
 
 async function toggleBluetoothConnection() {
+  if (!isWebBluetoothSupported()) {
+    btNotice.classList.remove('hidden');
+    showToast('Web Bluetooth requires Chrome/Edge (Desktop/Android) or Bluefy (iOS)');
+    return;
+  }
+
   if (conn) {
     try {
       updateConnectButtons(true, 'Disconnecting...');
@@ -922,6 +1161,10 @@ async function toggleBluetoothConnection() {
     connectBtn.disabled = true;
     btStatus.textContent = 'Pairing...';
     const mac = macInput.value.trim();
+    if (manualMode) {
+      manualMode = false;
+      syncManualUI();
+    }
     persistSettings();
     needsInitialChain = true;
     conn = await connectGanI4(onCubeEvent, mac);
@@ -942,7 +1185,7 @@ async function resetHardwareToSolved() {
   needsInitialChain = false;
   hardwareFacelets = SOLVED_FACELETS;
   cube3d.cancelReplay();
-  cube3d.setFacelets(getCurrentDisplayFacelets());
+  if (!manualMode) cube3d.setFacelets(getCurrentDisplayFacelets());
 
   if (conn) {
     try {
@@ -959,6 +1202,10 @@ function hydrateControlsFromSettings() {
   macInput.value = settings.mac;
   orientationSelect.value = orientation;
   dailyGoalSelect.value = String(dailyGoal);
+  handStyleSelect.value = handStyle;
+  paletteSelect.value = colorPalette;
+  cube3d.setColorPalette(colorPalette);
+
   gyroToggle.checked = settings.gyro;
   cube3d.setGyroEnabled(settings.gyro);
   autoNextToggle.checked = autoChain;
@@ -968,10 +1215,8 @@ function hydrateControlsFromSettings() {
   aufToggle.checked = strictAUF;
   simToggle.checked = showSim;
   simDrawer.classList.toggle('hidden', !showSim);
+  syncManualUI();
 
-  document.querySelectorAll<HTMLButtonElement>('#depth-pills button').forEach((b) => {
-    b.classList.toggle('active', Number(b.dataset.depth) === xcrossDepth);
-  });
   document.querySelectorAll<HTMLButtonElement>('#slot-pills button').forEach((b) => {
     b.classList.toggle('active', b.dataset.slot === targetSlot);
   });
@@ -1005,6 +1250,17 @@ document.querySelectorAll<HTMLElement>('[data-jump]').forEach((el) => {
 document.getElementById('home-continue-btn')!.addEventListener('click', () => navigateTo('train'));
 document.getElementById('train-settings-btn')!.addEventListener('click', () => navigateTo('settings'));
 
+document.getElementById('bt-notice-manual-btn')!.addEventListener('click', () => {
+  manualMode = true;
+  persistSettings();
+  syncManualUI();
+  btNotice.classList.add('hidden');
+  navigateTo('train');
+  void prepareNextCase();
+  showToast('Manual Timer Mode enabled', true);
+});
+document.getElementById('bt-notice-close-btn')!.addEventListener('click', () => btNotice.classList.add('hidden'));
+
 document.getElementById('home-bento-grid')!.addEventListener('click', (e) => {
   const card = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-launch-mode]');
   if (!card) return;
@@ -1030,6 +1286,24 @@ document.getElementById('recenter-gyro-quick-btn')!.addEventListener('click', ()
   showToast('Gyroscope recentered');
 });
 
+manualQuickBtn.addEventListener('click', () => {
+  manualMode = !manualMode;
+  persistSettings();
+  syncManualUI();
+  void prepareNextCase();
+  showToast(manualMode ? 'Manual Timer Mode ON' : 'Smart Cube Mode ON');
+});
+
+manualPadBtn.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  beginManualHold();
+});
+manualPadBtn.addEventListener('pointerup', (e) => {
+  e.preventDefault();
+  releaseManualHold();
+});
+manualPadBtn.addEventListener('pointercancel', releaseManualHold);
+
 document.getElementById('zen-btn')!.addEventListener('click', () => {
   document.body.classList.toggle('zen-mode');
   requestAnimationFrame(() => cube3d.refreshSize());
@@ -1040,10 +1314,7 @@ document.getElementById('rechain-btn')!.addEventListener('click', () => void rec
 document.getElementById('next-case-btn')!.addEventListener('click', () => void prepareNextCase());
 document.getElementById('hint-btn')!.addEventListener('click', () => hintBar.classList.toggle('hidden'));
 
-document.getElementById('diag-retry-btn')!.addEventListener('click', () => {
-  void rechainCurrentTarget();
-});
-
+document.getElementById('diag-retry-btn')!.addEventListener('click', () => void rechainCurrentTarget());
 document.getElementById('diag-skip-btn')!.addEventListener('click', () => {
   masteryLocked = false;
   diagnosticCard.classList.add('hidden');
@@ -1067,9 +1338,10 @@ document.getElementById('mode-tabs')!.addEventListener('click', (e) => {
 });
 
 subsetPills.addEventListener('click', (e) => {
-  if (mode === 'xcross') return;
+  if (mode === 'cross' || mode === 'xcross') return;
   const btn = (e.target as HTMLElement).closest('button[data-group]') as HTMLButtonElement | null;
   if (!btn) return;
+  active2LookPreset[mode] = false;
   const grp = btn.dataset.group!;
   const set = selectedSubsets[mode];
   const allGroups = getGroupsForMode(mode).map((g) => g.group);
@@ -1082,8 +1354,16 @@ subsetPills.addEventListener('click', (e) => {
   void prepareNextCase();
 });
 
+subset2LookBtn.addEventListener('click', () => {
+  if (mode === 'cross' || mode === 'xcross') return;
+  active2LookPreset[mode] = !active2LookPreset[mode];
+  selectedSubsets[mode].clear();
+  void prepareNextCase();
+});
+
 document.getElementById('subset-all-btn')!.addEventListener('click', () => {
-  if (mode === 'xcross') return;
+  if (mode === 'cross' || mode === 'xcross') return;
+  active2LookPreset[mode] = false;
   selectedSubsets[mode].clear();
   void prepareNextCase();
 });
@@ -1091,9 +1371,9 @@ document.getElementById('subset-all-btn')!.addEventListener('click', () => {
 document.getElementById('depth-pills')!.addEventListener('click', (e) => {
   const btn = (e.target as HTMLElement).closest('button[data-depth]') as HTMLButtonElement | null;
   if (!btn) return;
-  document.querySelectorAll('#depth-pills button').forEach((b) => b.classList.remove('active'));
-  btn.classList.add('active');
-  xcrossDepth = Number(btn.dataset.depth);
+  const depth = Number(btn.dataset.depth);
+  if (mode === 'cross') crossDepth = depth;
+  else xcrossDepth = depth;
   persistSettings();
   void prepareNextCase();
 });
@@ -1148,7 +1428,7 @@ historyList.addEventListener('click', (e) => {
   const btn = (e.target as HTMLElement).closest('button[data-replay-id]') as HTMLButtonElement | null;
   if (!btn) return;
   const rec = history.find((r) => r.id === btn.dataset.replayId);
-  if (!rec || !rec.startDisplayFacelets) return;
+  if (!rec || !rec.startDisplayFacelets || rec.moves.length === 0) return;
   navigateTo('train');
   liveAlgEl.textContent = `Replaying ${rec.caseName}: ${rec.moves.join(' ')}`;
   requestAnimationFrame(() => {
@@ -1193,11 +1473,30 @@ document.getElementById('export-csv-btn')!.addEventListener('click', () => {
 });
 
 // Settings Controls
+inputModeSelect.addEventListener('change', () => {
+  manualMode = inputModeSelect.value === 'manual';
+  persistSettings();
+  syncManualUI();
+  void prepareNextCase();
+});
+handStyleSelect.addEventListener('change', () => {
+  handStyle = handStyleSelect.value as HandStyle;
+  persistSettings();
+  if (activePage === 'library') renderLibrary();
+  void prepareNextCase();
+  showToast(`Algorithm ranking switched to ${handStyle}`);
+});
+paletteSelect.addEventListener('change', () => {
+  colorPalette = paletteSelect.value as ColorPalette;
+  cube3d.setColorPalette(colorPalette);
+  renderReferenceBannerAndSlots();
+  persistSettings();
+});
 orientationSelect.addEventListener('change', () => {
   orientation = orientationSelect.value as OrientationMode;
   persistSettings();
   cube3d.recenterGyro();
-  cube3d.setFacelets(getCurrentDisplayFacelets());
+  if (!manualMode) cube3d.setFacelets(getCurrentDisplayFacelets());
   void prepareNextCase();
 });
 dailyGoalSelect.addEventListener('change', () => {
@@ -1218,9 +1517,50 @@ simToggle.addEventListener('change', () => {
 });
 macInput.addEventListener('change', persistSettings);
 
+// JSON Backup Export & Restore
+const backupFileInput = document.getElementById('backup-file-input') as HTMLInputElement;
+document.getElementById('backup-export-btn')!.addEventListener('click', () => {
+  const json = exportBackupJSON(history, loadSettings());
+  const blob = new Blob([json], { type: 'application/json;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `smartcube-studio-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('Backup downloaded!', true);
+});
+
+document.getElementById('backup-import-btn')!.addEventListener('click', () => backupFileInput.click());
+backupFileInput.addEventListener('change', async () => {
+  const file = backupFileInput.files?.[0];
+  if (!file) return;
+  try {
+    const text = await file.text();
+    const imported = importBackupJSON(text);
+    history = imported.history;
+    saveHistory(history);
+    if (imported.settings) {
+      saveSettings({ ...loadSettings(), ...imported.settings });
+    }
+    renderEngagementBadges();
+    renderHomeDashboard();
+    showToast(`Restored ${history.length} solves from backup!`, true);
+  } catch (err) {
+    console.error(err);
+    showToast('Invalid backup file');
+  } finally {
+    backupFileInput.value = '';
+  }
+});
+
 // Virtual Cube Simulator Buttons
 document.querySelectorAll<HTMLButtonElement>('[data-sim]').forEach((btn) => {
   btn.addEventListener('click', () => {
+    if (manualMode) {
+      manualMode = false;
+      syncManualUI();
+    }
     const displayMove = btn.dataset.sim!;
     const hwMove = remapMoveForOrientation(displayMove, orientation);
     handleMove(displayMove, hwMove);
@@ -1228,20 +1568,51 @@ document.querySelectorAll<HTMLButtonElement>('[data-sim]').forEach((btn) => {
 });
 
 document.getElementById('auto-scramble-btn')!.addEventListener('click', () => {
+  if (manualMode) {
+    manualMode = false;
+    syncManualUI();
+  }
   hardwareFacelets = targetHardwareFacelets;
   cube3d.setFacelets(getCurrentDisplayFacelets());
   enterReadyPhase('Simulated scramble applied! Solve now.');
 });
 
+// Global Keyboard Handling (Smart Cube Spacebar + Manual Stackmat Spacebar)
 window.addEventListener('keydown', (e) => {
-  if (activePage === 'train' && e.code === 'Space' && document.activeElement?.tagName !== 'INPUT') {
+  if (document.activeElement?.tagName === 'INPUT' || document.activeElement?.tagName === 'SELECT') return;
+
+  if (e.code === 'Escape' && document.body.classList.contains('zen-mode')) {
+    document.body.classList.remove('zen-mode');
+    requestAnimationFrame(() => cube3d.refreshSize());
+    return;
+  }
+
+  if (activePage !== 'train') return;
+
+  if (manualMode) {
+    if (phase === 'SOLVING') {
+      e.preventDefault();
+      stopManualSolve();
+      return;
+    }
+    if (e.code === 'Space') {
+      e.preventDefault();
+      if (!e.repeat) beginManualHold();
+    }
+    return;
+  }
+
+  if (e.code === 'Space') {
     e.preventDefault();
     if (masteryLocked) void rechainCurrentTarget();
     else void prepareNextCase();
   }
-  if (e.code === 'Escape' && document.body.classList.contains('zen-mode')) {
-    document.body.classList.remove('zen-mode');
-    requestAnimationFrame(() => cube3d.refreshSize());
+});
+
+window.addEventListener('keyup', (e) => {
+  if (manualMode && activePage === 'train' && e.code === 'Space') {
+    e.preventDefault();
+    releaseManualHold();
   }
 });
 
@@ -1249,6 +1620,9 @@ window.addEventListener('keydown', (e) => {
 hydrateControlsFromSettings();
 renderReferenceBannerAndSlots();
 renderEngagementBadges();
+if (!isWebBluetoothSupported() && !manualMode) {
+  btNotice.classList.remove('hidden');
+}
 void prepareNextCase();
 
 const initialHash = window.location.hash.replace('#', '') as PageId;

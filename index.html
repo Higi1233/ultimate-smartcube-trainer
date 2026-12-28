@@ -62,6 +62,18 @@
         </div>
       </header>
 
+      <!-- Browser Compatibility Notice (Auto-shown on Safari / Firefox / iOS) -->
+      <div class="bt-notice hidden" id="bt-notice">
+        <div>
+          <strong>Web Bluetooth not supported in this browser.</strong>
+          <span>Use <b>Chrome</b> or <b>Edge</b> on Desktop/Android (or <b>Bluefy</b> on iOS) to pair a smart cube—or train right now with any regular cube in Manual Timer Mode.</span>
+        </div>
+        <div class="bt-notice-actions">
+          <button id="bt-notice-manual-btn" class="primary sm">Use Manual Timer</button>
+          <button id="bt-notice-close-btn" class="ghost sm">Dismiss</button>
+        </div>
+      </div>
+
       <!-- PAGE 1: HOME DASHBOARD -->
       <section class="page active" id="page-home">
         <div class="hero-card">
@@ -122,6 +134,7 @@
       <section class="page" id="page-train">
         <div class="train-toolbar">
           <div class="tabs" id="mode-tabs">
+            <button data-mode="cross">Cross</button>
             <button data-mode="xcross" class="active">XCross</button>
             <button data-mode="zbls">ZBLS</button>
             <button data-mode="oll">OLL</button>
@@ -131,6 +144,7 @@
           <div class="toolbar-actions">
             <button id="reset-solved-quick-btn" class="ghost sm" title="Mark physical cube as solved">Reset Solved</button>
             <button id="recenter-gyro-quick-btn" class="ghost sm" title="Recenter 3D gyroscope">Recenter Gyro</button>
+            <button id="manual-quick-btn" class="ghost sm" title="Switch between Smart Cube and Manual Spacebar/Tap Timer">Manual Timer</button>
             <button id="zen-btn" class="ghost sm" title="Toggle distraction-free focus mode">Zen Mode</button>
             <button id="train-settings-btn" class="ghost sm" title="Configure cube & rules">⚙ Rules</button>
           </div>
@@ -147,7 +161,7 @@
               <button data-depth="7">7</button><button data-depth="8">8</button>
             </div>
           </div>
-          <div class="ctx-group">
+          <div class="ctx-group" id="slot-ctx-group">
             <span>Slot</span>
             <div class="pill-row" id="slot-pills">
               <button data-slot="BL">Back Left</button>
@@ -167,6 +181,7 @@
           </div>
           <div class="ctx-group">
             <span class="badge ready" id="active-count-badge">0 cases</span>
+            <button id="subset-2look-btn" class="accent sm hidden">2-Look</button>
             <button id="subset-all-btn" class="sm">All</button>
           </div>
         </div>
@@ -220,6 +235,9 @@
                 <div><span>TPS</span><strong id="m-tps">—</strong></div>
               </div>
               <div class="live-alg" id="live-alg">Waiting for turns...</div>
+              <button id="manual-pad-btn" class="manual-pad hidden" type="button">
+                Hold Spacebar or Press & Hold Here to Start
+              </button>
             </div>
           </div>
 
@@ -274,6 +292,7 @@
           </div>
           <div class="stats-head-right">
             <div class="tabs" id="stats-mode-tabs">
+              <button data-stats-mode="cross">Cross</button>
               <button data-stats-mode="xcross" class="active">XCross</button>
               <button data-stats-mode="zbls">ZBLS</button>
               <button data-stats-mode="oll">OLL</button>
@@ -322,10 +341,24 @@
             <h3>Smart Cube Hardware</h3>
             <div class="setting-row">
               <div>
-                <strong>Bluetooth MAC Address</strong>
-                <p>Used for AES decryption on Gen4 smart cubes</p>
+                <strong>Input Mode</strong>
+                <p>Use a Bluetooth smart cube or a regular 3×3 with the Spacebar / Tap Timer</p>
               </div>
-              <input id="mac-input" type="text" value="DC:32:62:F7:3D:85" />
+              <select id="input-mode-select">
+                <option value="smart">Smart Cube (Web Bluetooth)</option>
+                <option value="manual">Regular Cube (Manual Timer)</option>
+              </select>
+            </div>
+            <div class="setting-row">
+              <div>
+                <strong>Bluetooth MAC Address</strong>
+                <p>Required once on some GAN cubes for AES decryption</p>
+                <details class="mac-help">
+                  <summary>How do I find my cube's MAC address?</summary>
+                  <span>In Chrome/Edge, open <code>chrome://bluetooth-internals/#devices</code>, wake your cube, click Start Scan, and copy the address next to your cube name.</span>
+                </details>
+              </div>
+              <input id="mac-input" type="text" placeholder="XX:XX:XX:XX:XX:XX (optional)" />
             </div>
             <div class="setting-row">
               <div>
@@ -391,6 +424,38 @@
 
           <div class="settings-card">
             <h3>Experience & Goals</h3>
+            <div class="setting-row">
+              <div>
+                <strong>Handedness & Style</strong>
+                <p>Dynamically ranks algorithms for Right-Handed, Left-Handed, or One-Handed ergonomics</p>
+              </div>
+              <select id="hand-style-select">
+                <option value="RH" selected>Right-Handed (RH)</option>
+                <option value="LH">Left-Handed (LH)</option>
+                <option value="OH">One-Handed (OH)</option>
+              </select>
+            </div>
+            <div class="setting-row">
+              <div>
+                <strong>Sticker Color Palette</strong>
+                <p>High-contrast palette separates Red/Green and Yellow/Orange luminance</p>
+              </div>
+              <select id="palette-select">
+                <option value="standard" selected>Standard WCA Speedcube</option>
+                <option value="high-contrast">Colorblind-Safe / High-Contrast</option>
+              </select>
+            </div>
+            <div class="setting-row">
+              <div>
+                <strong>Backup & Restore Data</strong>
+                <p>Save or restore your solve history, streaks, and settings as JSON</p>
+              </div>
+              <div class="row-btns">
+                <button id="backup-export-btn" class="accent sm">Export Backup</button>
+                <button id="backup-import-btn" class="ghost sm">Import Backup</button>
+                <input id="backup-file-input" type="file" accept="application/json,.json" class="hidden" />
+              </div>
+            </div>
             <div class="setting-row">
               <div>
                 <strong>Daily Practice Goal</strong>
