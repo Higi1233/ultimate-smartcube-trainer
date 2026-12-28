@@ -15,7 +15,7 @@ import {
   targetHardwareFromUserAlg,
 } from './cube/cubeEngine';
 import { CASE_BANK, getGroupsForMode, type TrainerCase } from './cube/cases';
-import { generateXCross, type TargetSlotOption } from './cube/xcrossGen';
+import { type TargetSlotOption } from './cube/xcrossGen';
 import { SmartCube3D } from './cube/cube3d';
 import { soundFX } from './cube/audio';
 import { syncWakeLock, triggerHaptic } from './cube/wakeLock';
@@ -77,6 +77,8 @@ let currentCaseName = '';
 let currentHint = '';
 let currentHintMeta = '';
 let currentAlt = '';
+let currentOptimalSolutions: string[] = [];
+let masteryLocked = false;
 let scrambleQueue: QueueMove[] = [];
 let phase: Phase = 'SCRAMBLE';
 
@@ -98,6 +100,7 @@ let solverReady = false;
 let chainReqId = 0;
 let latestChainToken = 0;
 const pendingChains = new Map<number, (alg: string) => void>();
+const pendingXCross = new Map<number, (res: { slot: 'FR' | 'FL' | 'BR' | 'BL'; depth: number; setupFromSolved: string; optimalSolutions: string[] }) => void>();
 
 // DOM refs
 const btDot = document.getElementById('bt-dot')!;
@@ -133,6 +136,10 @@ const caseNameEl = document.getElementById('case-name')!;
 const refBanner = document.getElementById('ref-banner')!;
 const scrambleBar = document.getElementById('scramble-bar')!;
 const hintBar = document.getElementById('hint-bar')!;
+const diagnosticCard = document.getElementById('diagnostic-card')!;
+const diagTitle = document.getElementById('diag-title')!;
+const diagYourSolve = document.getElementById('diag-your-solve')!;
+const diagOptList = document.getElementById('diag-opt-list')!;
 const phasePill = document.getElementById('phase-pill')!;
 const timerDisplay = document.getElementById('timer-display')!;
 const mRecog = document.getElementById('m-recog')!;
@@ -498,6 +505,14 @@ function remapAlgForOrientation(alg: string, orient: OrientationMode): string {
     .join(' ');
 }
 
+function requestExactXCross(depth: number, slot: TargetSlotOption): Promise<{ slot: 'FR' | 'FL' | 'BR' | 'BL'; depth: number; setupFromSolved: string; optimalSolutions: string[] }> {
+  return new Promise((resolve) => {
+    const id = ++chainReqId;
+    pendingXCross.set(id, resolve);
+    solverWorker.postMessage({ type: 'GEN_XCROSS', id, depth, slot });
+  });
+}
+
 function requestChainedAlg(fromHw: string, toHw: string): Promise<string> {
   return new Promise((resolve) => {
     const id = ++chainReqId;
@@ -520,6 +535,12 @@ solverWorker.onmessage = (e: MessageEvent) => {
     if (phase === 'SCRAMBLE' && needsInitialChain) {
       needsInitialChain = false;
       void rechainCurrentTarget();
+    }
+  } else if (msg.type === 'XCROSS_RESULT') {
+    const cb = pendingXCross.get(msg.id);
+    if (cb) {
+      pendingXCross.delete(msg.id);
+      cb({ slot: msg.slot, depth: msg.depth, setupFromSolved: msg.setupFromSolved, optimalSolutions: msg.optimalSolutions });
     }
   } else if (msg.type === 'CHAIN_RESULT') {
     const cb = pendingChains.get(msg.id);
@@ -589,6 +610,8 @@ function renderScrambleBar() {
 
 async function rechainCurrentTarget() {
   const token = ++latestChainToken;
+  masteryLocked = false;
+  diagnosticCard.classList.add('hidden');
   cancelAnimationFrame(rafId);
   cube3d.cancelReplay();
   setPhase('SCRAMBLE');
@@ -637,16 +660,19 @@ async function prepareNextCase(forcedCase?: TrainerCase) {
   currentHintMeta = '';
 
   if (mode === 'xcross') {
-    const gen = generateXCross(xcrossDepth, targetSlot);
+    caseNameEl.textContent = `Finding exact ${xcrossDepth}-move XCross...`;
+    const gen = await requestExactXCross(xcrossDepth, targetSlot);
     currentSetupFromSolved = gen.setupFromSolved;
+    currentOptimalSolutions = gen.optimalSolutions;
     const slotTag =
       targetSlot === 'ANY'
         ? `Any/${gen.slot} (${spec.slotPairs[gen.slot]})`
         : `${gen.slot} (${spec.slotPairs[gen.slot]})`;
     currentCaseId = `xc-${gen.depth}-${gen.slot}`;
     currentCaseName = `XCross (${gen.depth}m · ${slotTag})`;
-    currentHint = gen.referenceSolution;
-    groupLabel = `XCROSS · ${gen.depth} MOVES · ${spec.bottomColor.toUpperCase()} CROSS`;
+    currentHint = gen.optimalSolutions[0] ?? '';
+    currentAlt = gen.optimalSolutions.slice(1).join('  |  ');
+    groupLabel = `XCROSS · EXACT ${gen.depth} MOVES · ${spec.bottomColor.toUpperCase()} CROSS`;
   } else {
     const pool = getFilteredPool(mode);
     const picked = forcedCase ?? pickSmartCase(pool, history, currentCaseId, smartSRS);
@@ -825,7 +851,25 @@ function handleMove(displayMove: string, hardwareMove: string, rawPacket?: MoveP
         showToast(`Optimal ${solveMoves.length}-move XCross! (+${earnedXp} XP)`, true);
       }
 
-      if (autoChain) {
+      if (mode === 'xcross' && solveMoves.length > xcrossDepth) {
+        masteryLocked = true;
+        diagTitle.textContent = `You took ${solveMoves.length} moves on an exact ${xcrossDepth}-move XCross`;
+        diagYourSolve.textContent = `Your solve (${solveMoves.length}m): ${solveMoves.join(' ')}`;
+        const opts = currentOptimalSolutions.length > 0 ? currentOptimalSolutions : [currentHint];
+        diagOptList.innerHTML = opts
+          .map(
+            (alg, idx) => `
+              <div class="diag-opt-row">
+                <span class="diag-opt-alg">Optimal #${idx + 1} (${xcrossDepth}m): ${alg}</span>
+                <button class="accent sm" data-watch-opt="${alg}">▶ Watch 3D</button>
+              </div>
+            `
+          )
+          .join('');
+        diagnosticCard.classList.remove('hidden');
+        liveAlgEl.textContent = 'Review the optimal solution(s) above, then retry this exact scramble.';
+        showToast(`Sub-optimal (${solveMoves.length}m vs ${xcrossDepth}m) — Retry required`);
+      } else if (autoChain) {
         liveAlgEl.textContent = 'Solved! Chaining next scramble...';
         autoNextTimer = window.setTimeout(() => {
           void prepareNextCase();
@@ -995,6 +1039,24 @@ document.getElementById('zen-btn')!.addEventListener('click', () => {
 document.getElementById('rechain-btn')!.addEventListener('click', () => void rechainCurrentTarget());
 document.getElementById('next-case-btn')!.addEventListener('click', () => void prepareNextCase());
 document.getElementById('hint-btn')!.addEventListener('click', () => hintBar.classList.toggle('hidden'));
+
+document.getElementById('diag-retry-btn')!.addEventListener('click', () => {
+  void rechainCurrentTarget();
+});
+
+document.getElementById('diag-skip-btn')!.addEventListener('click', () => {
+  masteryLocked = false;
+  diagnosticCard.classList.add('hidden');
+  void prepareNextCase();
+});
+
+diagOptList.addEventListener('click', (e) => {
+  const btn = (e.target as HTMLElement).closest('button[data-watch-opt]') as HTMLButtonElement | null;
+  if (!btn) return;
+  const optAlg = btn.dataset.watchOpt!;
+  liveAlgEl.textContent = `Playing optimal solution: ${optAlg}`;
+  void cube3d.replaySolve(startDisplayFacelets, optAlg.split(/\s+/).filter(Boolean));
+});
 
 document.getElementById('mode-tabs')!.addEventListener('click', (e) => {
   const btn = (e.target as HTMLElement).closest('button[data-mode]') as HTMLButtonElement | null;
@@ -1174,7 +1236,8 @@ document.getElementById('auto-scramble-btn')!.addEventListener('click', () => {
 window.addEventListener('keydown', (e) => {
   if (activePage === 'train' && e.code === 'Space' && document.activeElement?.tagName !== 'INPUT') {
     e.preventDefault();
-    void prepareNextCase();
+    if (masteryLocked) void rechainCurrentTarget();
+    else void prepareNextCase();
   }
   if (e.code === 'Escape' && document.body.classList.contains('zen-mode')) {
     document.body.classList.remove('zen-mode');

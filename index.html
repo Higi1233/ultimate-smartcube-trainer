@@ -189,6 +189,22 @@
           <div class="scramble-bar" id="scramble-bar"></div>
           <div class="hint-bar hidden" id="hint-bar"></div>
 
+          <!-- Strict Optimal Mastery Diagnostic Panel -->
+          <div class="diagnostic-card hidden" id="diagnostic-card">
+            <div class="diag-head">
+              <div>
+                <span class="diag-badge" id="diag-badge">SUB-OPTIMAL · RETRY REQUIRED</span>
+                <h3 id="diag-title">You solved it in 6 moves (target: 5m)</h3>
+              </div>
+              <div class="diag-actions">
+                <button id="diag-retry-btn" class="primary sm">Retry Same Scramble (Space)</button>
+                <button id="diag-skip-btn" class="ghost sm">Skip</button>
+              </div>
+            </div>
+            <div class="diag-your-solve" id="diag-your-solve"></div>
+            <div class="diag-opt-list" id="diag-opt-list"></div>
+          </div>
+
           <div class="cube-stage">
             <div class="cube-viewport">
               <div id="cube-mount"></div>
