@@ -526,13 +526,15 @@ function renderStatsPage() {
 }
 
 function renderSubsetBar() {
-  const isCrossLike = mode === 'cross' || mode === 'xcross';
-  if (mRecogLabel) mRecogLabel.textContent = isCrossLike ? 'Insp' : 'Recog';
+  const curMode = mode;
+  if (mRecogLabel) {
+    mRecogLabel.textContent = curMode === 'cross' || curMode === 'xcross' ? 'Insp' : 'Recog';
+  }
 
-  if (isCrossLike) {
+  if (curMode === 'cross' || curMode === 'xcross') {
     xcrossBar.classList.remove('hidden');
     subsetBar.classList.add('hidden');
-    slotCtxGroup.classList.toggle('hidden', mode === 'cross');
+    slotCtxGroup.classList.toggle('hidden', curMode === 'cross');
     const depth = getActiveDepth();
     document.querySelectorAll<HTMLButtonElement>('#depth-pills button').forEach((b) => {
       b.classList.toggle('active', Number(b.dataset.depth) === depth);
@@ -543,24 +545,24 @@ function renderSubsetBar() {
   xcrossBar.classList.add('hidden');
   subsetBar.classList.remove('hidden');
 
-  const preset = BEGINNER_PRESETS[mode];
+  const preset = BEGINNER_PRESETS[curMode];
   if (preset) {
     subset2LookBtn.classList.remove('hidden');
     subset2LookBtn.textContent = preset.label;
-    subset2LookBtn.classList.toggle('active-pill', active2LookPreset[mode]);
+    subset2LookBtn.classList.toggle('active-pill', active2LookPreset[curMode]);
   } else {
     subset2LookBtn.classList.add('hidden');
   }
 
-  const groups = getGroupsForMode(mode);
-  const active = selectedSubsets[mode];
-  const pool = getFilteredPool(mode);
-  subsetLabel.textContent = `${mode.toUpperCase()} Subsets`;
-  activeCountBadge.textContent = `${pool.length} / ${CASE_BANK[mode].length}`;
+  const groups = getGroupsForMode(curMode);
+  const active = selectedSubsets[curMode];
+  const pool = getFilteredPool(curMode);
+  subsetLabel.textContent = `${curMode.toUpperCase()} Subsets`;
+  activeCountBadge.textContent = `${pool.length} / ${CASE_BANK[curMode].length}`;
 
   subsetPills.innerHTML = groups
     .map(({ group, count }) => {
-      const isActive = !active2LookPreset[mode] && (active.size === 0 || active.has(group));
+      const isActive = !active2LookPreset[curMode] && (active.size === 0 || active.has(group));
       return `<button data-group="${group}" class="${isActive ? 'active' : ''}">${group} (${count})</button>`;
     })
     .join('');
