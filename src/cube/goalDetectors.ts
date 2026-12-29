@@ -1,4 +1,4 @@
-﻿export type TrainerMode = 'full' | 'cross' | 'xcross' | 'f2l' | 'zbls' | 'oll' | 'pll' | 'zbll';
+﻿export type TrainerMode = 'full' | 'cross' | 'xcross' | 'f2l' | 'zbls' | 'oll' | 'pll' | 'll' | 'zbll';
 
 const CROSS_EDGES: [number, number, number][] = [
   [28, 25, 22],
@@ -89,6 +89,8 @@ export function checkGoal(
       return isF2LSolved(f) && isLLEdgesOriented(f);
     case 'oll':
       return isF2LSolved(f) && isOLLSolved(f);
+    case 'll':
+      return isF2LSolved(f) && isLLPermuted(f, true);
     case 'pll':
     case 'zbll':
       return isF2LSolved(f) && isLLPermuted(f, Boolean(opts.strictAUF));

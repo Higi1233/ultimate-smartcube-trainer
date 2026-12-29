@@ -129,6 +129,8 @@ export class SmartCube3D {
   private lastMappedGyroQ: THREE.Quaternion | null = null;
   private targetQ = new THREE.Quaternion();
   private defaultQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.46, -0.58, 0, 'YXZ'));
+  private twoSidedQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.56, -0.785, 0, 'YXZ'));
+  private twoSidedLocked = false;
 
   private dragging = false;
   private lastPointer = { x: 0, y: 0 };
@@ -333,12 +335,13 @@ export class SmartCube3D {
 
   private bindPointerDrag(el: HTMLCanvasElement) {
     el.addEventListener('pointerdown', (e) => {
+      if (this.twoSidedLocked) return;
       this.dragging = true;
       this.lastPointer = { x: e.clientX, y: e.clientY };
       el.setPointerCapture(e.pointerId);
     });
     el.addEventListener('pointermove', (e) => {
-      if (!this.dragging) return;
+      if (!this.dragging || this.twoSidedLocked) return;
       const dx = (e.clientX - this.lastPointer.x) * 0.0095;
       const dy = (e.clientY - this.lastPointer.y) * 0.0095;
       this.lastPointer = { x: e.clientX, y: e.clientY };
@@ -367,7 +370,7 @@ export class SmartCube3D {
   public applyGyroQuaternion(q: { x: number; y: number; z: number; w: number }) {
     const mapped = new THREE.Quaternion(q.x, q.z, -q.y, q.w).normalize();
     this.lastMappedGyroQ = mapped;
-    if (!this.gyroEnabled || this.dragging) return;
+    if (!this.gyroEnabled || this.dragging || this.twoSidedLocked) return;
     if (!this.homeQInv) {
       this.homeQInv = mapped.clone().invert();
     }
@@ -385,11 +388,21 @@ export class SmartCube3D {
 
   public setGyroEnabled(enabled: boolean) {
     this.gyroEnabled = enabled;
-    if (!enabled) this.targetQ.copy(this.defaultQ);
+    if (!enabled && !this.twoSidedLocked) this.targetQ.copy(this.defaultQ);
+  }
+
+  public setTwoSidedLock(locked: boolean) {
+    this.twoSidedLocked = locked;
+    if (locked) {
+      this.dragging = false;
+      this.targetQ.copy(this.twoSidedQ);
+    } else if (!this.gyroEnabled) {
+      this.targetQ.copy(this.defaultQ);
+    }
   }
 
   private isCubieRelevant(colors: string[], f: string): 'all' | 'top-only' | 'dim' {
-    if (this.mode === 'full' || this.mode === 'pll' || this.mode === 'zbll') return 'all';
+    if (this.mode === 'full' || this.mode === 'll' || this.mode === 'pll' || this.mode === 'zbll') return 'all';
     if (colors.length <= 1) return 'all';
 
     const cU = f[4];

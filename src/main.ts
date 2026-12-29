@@ -8,6 +8,12 @@ import {
   renderCfopBreakdownHTML,
   type CfopStageSplit,
 } from './cube/cfopTracker';
+import {
+  getLlAdvice,
+  LlTransitionTracker,
+  renderLlSplitHTML,
+  type LlTransitionSplit,
+} from './cube/llTracker';
 import { checkGoal, type TrainerMode } from './cube/goalDetectors';
 import {
   advanceScrambleQueue,
@@ -108,7 +114,15 @@ let blindExecute = settings.blindExecute;
 let metronomeEnabled = settings.metronomeEnabled;
 let metronomeBpm = settings.metronomeBpm;
 let strictDueGate = settings.strictDueGate;
+let flashRecog = settings.flashRecog;
+let flashWindowMs = settings.flashWindowMs;
+let flashHiddenNow = false;
+let flashTimer: number | null = null;
 let inspCueStage = 0;
+let permDoneBeforeAuf = false;
+let currentLlOllName = '';
+let currentLlPllName = '';
+const llTracker = new LlTransitionTracker();
 let smartSRS = settings.smartSRS;
 let dailyGoal = settings.dailyGoal;
 let showSim = settings.showSim;
@@ -266,7 +280,24 @@ const wcaToggle = document.getElementById('wca-toggle') as HTMLInputElement;
 const blindToggle = document.getElementById('blind-toggle') as HTMLInputElement;
 const metroToggle = document.getElementById('metro-toggle') as HTMLInputElement;
 const metroBpmSelect = document.getElementById('metro-bpm-select') as HTMLSelectElement;
+const flashQuickBtn = document.getElementById('flash-quick-btn') as HTMLButtonElement;
+const flashMsQuick = document.getElementById('flash-ms-quick') as HTMLSelectElement;
+const flashToggle = document.getElementById('flash-toggle') as HTMLInputElement;
+const flashMsSelect = document.getElementById('flash-ms-select') as HTMLSelectElement;
+const flashBarTrack = document.getElementById('flash-bar-track')!;
+const flashBarFill = document.getElementById('flash-bar-fill') as HTMLElement;
 const blindOverlay = document.getElementById('blind-overlay')!;
+const blindOverlayTitle = document.getElementById('blind-overlay-title')!;
+const blindOverlaySub = document.getElementById('blind-overlay-sub')!;
+const flashReflashBtn = document.getElementById('flash-reflash-btn') as HTMLButtonElement;
+const llCard = document.getElementById('ll-card')!;
+const llCasePill = document.getElementById('ll-case-pill')!;
+const llAdviceLine = document.getElementById('ll-advice-line')!;
+const llBreakdownMount = document.getElementById('ll-breakdown-mount')!;
+const statsLlCard = document.getElementById('stats-ll-card')!;
+const statsLlTitle = document.getElementById('stats-ll-title')!;
+const statsLlSub = document.getElementById('stats-ll-sub')!;
+const statsLlMount = document.getElementById('stats-ll-mount')!;
 const telemetryCard = document.getElementById('telemetry-card')!;
 const telemetrySummary = document.getElementById('telemetry-summary')!;
 const telemetryTimeline = document.getElementById('telemetry-timeline')!;
@@ -403,6 +434,8 @@ function persistSettings() {
     metronomeEnabled,
     metronomeBpm,
     strictDueGate,
+    flashRecog,
+    flashWindowMs,
   });
 }
 
@@ -424,9 +457,54 @@ function syncManualUI() {
   }
 }
 
+function isFlashEligibleMode(m: TrainerMode): boolean {
+  return m === 'oll' || m === 'pll' || m === 'll' || m === 'zbll' || m === 'zbls';
+}
+
+function clearFlashWindow() {
+  if (flashTimer !== null) {
+    clearTimeout(flashTimer);
+    flashTimer = null;
+  }
+  flashHiddenNow = false;
+  flashBarTrack.classList.add('hidden');
+}
+
+function triggerFlashWindow() {
+  clearFlashWindow();
+  if (!flashRecog || activePage !== 'train' || !isFlashEligibleMode(mode)) return;
+  cube3d.setTwoSidedLock(true);
+  if (flashWindowMs <= 0) return; // 2-Sided Lock Only (no hiding)
+
+  flashBarTrack.classList.remove('hidden');
+  flashBarFill.style.transition = 'none';
+  flashBarFill.style.transform = 'scaleX(1)';
+  void flashBarFill.offsetWidth;
+  flashBarFill.style.transition = `transform ${flashWindowMs}ms linear`;
+  flashBarFill.style.transform = 'scaleX(0)';
+
+  flashTimer = window.setTimeout(() => {
+    flashTimer = null;
+    flashBarTrack.classList.add('hidden');
+    if (activePage === 'train' && (phase === 'READY' || phase === 'SOLVING')) {
+      flashHiddenNow = true;
+      syncBlindAndMetronome();
+    }
+  }, flashWindowMs);
+}
+
 function syncProDrillUI() {
   wcaQuickBtn.classList.toggle('active-pill', wcaInspection);
   blindQuickBtn.classList.toggle('active-pill', blindExecute);
+  flashQuickBtn.classList.toggle('active-pill', flashRecog);
+  flashQuickBtn.textContent = flashRecog
+    ? flashWindowMs > 0
+      ? `⚡ 2S ${flashWindowMs}ms`
+      : '⚡ 2-Sided Lock'
+    : '⚡ 2-Sided Flash';
+  flashMsQuick.value = String(flashWindowMs);
+  flashToggle.checked = flashRecog;
+  flashMsSelect.value = String(flashWindowMs);
   metroQuickBtn.classList.toggle('active-pill', metronomeEnabled);
   metroQuickBtn.textContent = metronomeEnabled ? `♩ ${metronomeBpm} BPM` : '♩ Metronome';
   metroBpmQuick.value = String(metronomeBpm);
@@ -437,9 +515,29 @@ function syncProDrillUI() {
 }
 
 function syncBlindAndMetronome() {
-  const shouldMask = blindExecute && activePage === 'train' && phase === 'SOLVING';
+  const twoSidedActive =
+    flashRecog &&
+    activePage === 'train' &&
+    isFlashEligibleMode(mode) &&
+    (phase === 'READY' || phase === 'SOLVING');
+  cube3d.setTwoSidedLock(twoSidedActive);
+
+  const flashMask = twoSidedActive && flashWindowMs > 0 && flashHiddenNow;
+  const blindMask = blindExecute && activePage === 'train' && phase === 'SOLVING';
+  const shouldMask = flashMask || blindMask;
+
   cubeViewport.classList.toggle('blind-masked', shouldMask);
   blindOverlay.classList.toggle('hidden', !shouldMask);
+
+  if (flashMask && !blindMask) {
+    blindOverlayTitle.textContent = '2-SIDED FLASH';
+    blindOverlaySub.textContent = 'Execute from 2-sided memory — or tap Re-Flash';
+    flashReflashBtn.classList.remove('hidden');
+  } else {
+    blindOverlayTitle.textContent = 'BLIND EXECUTE';
+    blindOverlaySub.textContent = 'Trust your inspection plan';
+    flashReflashBtn.classList.add('hidden');
+  }
 
   const shouldTick =
     metronomeEnabled && activePage === 'train' && (phase === 'READY' || phase === 'SOLVING');
@@ -598,7 +696,8 @@ function renderHomeDashboard() {
     { id: 'xcross', title: 'XCross Trainer', tag: '1–8 Moves', desc: 'Progressive overload cross + 1st F2L slot targeting with exact optimal diagnostics.', scope: 'Exact IDA*' },
     { id: 'zbls', title: 'ZBLS Trainer', tag: 'Last Slot + EO', desc: 'Solve final F2L pair while orienting all four last-layer edges smoothly.', scope: `${CASE_BANK.zbls.length} Cases` },
     { id: 'oll', title: 'OLL Trainer', tag: '2-Look & Full', desc: 'Beginner 2-Look OLL preset plus all 57 fingertrick-ranked OLL algorithms.', scope: `${CASE_BANK.oll.length} Cases` },
-    { id: 'pll', title: 'PLL Trainer', tag: '2-Look & Full', desc: 'Beginner 2-Look PLL preset plus all 21 tournament PLLs with Smart Alg Setups.', scope: `${CASE_BANK.pll.length} Cases` },
+    { id: 'pll', title: 'PLL Trainer', tag: '2-Look & Full', desc: 'Beginner 2-Look PLL preset plus all 21 tournament PLLs with Smart Alg Setups & Post-AUF tracking.', scope: `${CASE_BANK.pll.length} Cases` },
+    { id: 'll', title: 'OLL → PLL Chain', tag: 'Transition + AUF', desc: 'Continuous OLL to PLL + Strict AUF runs measuring exact millisecond transition pause and Post-AUF.', scope: '1,197 Combos' },
     { id: 'zbll', title: 'ZBLL Trainer', tag: '1-Look LL', desc: 'Full COLL-grouped ZBLL vault with partner-alg setups and RH/LH/OH ranking.', scope: `${CASE_BANK.zbll.length} Cases` },
   ];
 
@@ -1400,6 +1499,65 @@ function renderStatsPage() {
     statsCfopCard.classList.add('hidden');
   }
 
+  // Average OLL->PLL Transition & Post-AUF Hesitation Analytics Card
+  if (statsMode === 'll') {
+    const withLl = modeRecords.filter((r) => Boolean(r.llSplit));
+    if (withLl.length > 0) {
+      const n = withLl.length;
+      const nonSkips = withLl.filter((r) => !r.llSplit!.pllSkip);
+      const avgSplit: LlTransitionSplit = {
+        ollName: 'Avg OLL',
+        pllName: 'Avg PLL',
+        ollRecogSec: withLl.reduce((a, r) => a + r.llSplit!.ollRecogSec, 0) / n,
+        ollExecSec: withLl.reduce((a, r) => a + r.llSplit!.ollExecSec, 0) / n,
+        ollMoves: Math.round(withLl.reduce((a, r) => a + r.llSplit!.ollMoves, 0) / n),
+        transitionMs: nonSkips.length
+          ? Math.round(nonSkips.reduce((a, r) => a + r.llSplit!.transitionMs, 0) / nonSkips.length)
+          : 0,
+        pllExecSec: nonSkips.length
+          ? nonSkips.reduce((a, r) => a + r.llSplit!.pllExecSec, 0) / nonSkips.length
+          : 0,
+        pllMoves: nonSkips.length
+          ? Math.round(nonSkips.reduce((a, r) => a + r.llSplit!.pllMoves, 0) / nonSkips.length)
+          : 0,
+      };
+      const withAuf = withLl.filter((r) => typeof r.llSplit!.aufMs === 'number');
+      if (withAuf.length > 0) {
+        avgSplit.aufMove = 'Avg';
+        avgSplit.aufMs = Math.round(withAuf.reduce((a, r) => a + (r.llSplit!.aufMs ?? 0), 0) / withAuf.length);
+      }
+      statsLlTitle.textContent = 'Average OLL → PLL Transition Splits';
+      statsLlSub.textContent = `Across ${n} smart-cube OLL→PLL runs`;
+      statsLlMount.innerHTML = renderLlSplitHTML(avgSplit, false);
+      statsLlCard.classList.remove('hidden');
+    } else {
+      statsLlCard.classList.add('hidden');
+    }
+  } else if (statsMode === 'pll' || statsMode === 'zbll') {
+    const withAuf = modeRecords.filter((r) => typeof r.aufMs === 'number');
+    if (withAuf.length > 0) {
+      const avgAuf = Math.round(withAuf.reduce((a, r) => a + (r.aufMs ?? 0), 0) / withAuf.length);
+      const fastCount = withAuf.filter((r) => (r.aufMs ?? 999) < 160).length;
+      const fastPct = Math.round((fastCount / withAuf.length) * 100);
+      const slowest = [...withAuf].sort((a, b) => (b.aufMs ?? 0) - (a.aufMs ?? 0))[0];
+      const cls = avgAuf >= 300 ? 'bad' : avgAuf >= 160 ? 'warn' : 'good';
+      statsLlTitle.textContent = `${statsMode.toUpperCase()} Post-AUF Hesitation Analytics`;
+      statsLlSub.textContent = `Measured across ${withAuf.length} solves requiring a final U/U'/U2 AUF`;
+      statsLlMount.innerHTML = `
+        <div class="ll-grid">
+          <div class="${cls}"><span>Avg Post-AUF</span><strong>${avgAuf}ms</strong></div>
+          <div class="${fastPct >= 60 ? 'good' : 'warn'}"><span>Pre-Predicted (<160ms)</span><strong>${fastPct}%</strong></div>
+          <div><span>Slowest AUF</span><strong>${slowest.aufMove ?? 'U'} · ${slowest.aufMs}ms</strong></div>
+        </div>
+      `;
+      statsLlCard.classList.remove('hidden');
+    } else {
+      statsLlCard.classList.add('hidden');
+    }
+  } else {
+    statsLlCard.classList.add('hidden');
+  }
+
   if (modeRecords.length === 0) {
     historyList.innerHTML = `<p class="empty">Complete a ${statsMode.toUpperCase()} solve in the Train arena to populate analytics.</p>`;
     return;
@@ -1424,9 +1582,15 @@ function renderStatsPage() {
       const pauseTag = r.pauses > 0 ? `<span class="pause-tag">${r.pauses} stall${r.pauses > 1 ? 's' : ''} >300ms</span>` : '';
       const rhythmTag = typeof r.rhythmScore === 'number' ? `<span class="rhythm-tag">♩ ${r.rhythmScore}%</span>` : '';
       const penBadge = r.inspPenalty ? `<span class="penalty-badge">${r.inspPenalty}</span>` : '';
+      const aufTag =
+        typeof r.aufMs === 'number' && r.aufMove
+          ? `<span class="auf-pill">AUF ${r.aufMove} ${r.aufMs}ms</span>`
+          : '';
       const compactBar =
         r.cfopSplits && r.cfopSplits.length > 0
           ? renderCfopBreakdownHTML(r.cfopSplits, true)
+          : r.llSplit
+          ? renderLlSplitHTML(r.llSplit, true)
           : r.moveSplits && r.moveSplits.length > 1
           ? renderSplitTimelineHTML(r.moveSplits, true)
           : '';
@@ -1446,7 +1610,7 @@ function renderStatsPage() {
           <div class="history-sub">${refLabel}: ${r.refAlg}</div>
           ${compactBar}
           <div class="history-actions">
-            <span style="display:flex;gap:8px;align-items:center">${pauseTag}${rhythmTag}</span>
+            <span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${pauseTag}${rhythmTag}${aufTag}</span>
             ${replayBtn}
           </div>
         </div>
@@ -1461,7 +1625,7 @@ function renderSubsetBar() {
     mRecogLabel.textContent = curMode === 'full' || curMode === 'cross' || curMode === 'xcross' ? 'Insp' : 'Recog';
   }
 
-  if (curMode === 'full') {
+  if (curMode === 'full' || curMode === 'll') {
     xcrossBar.classList.add('hidden');
     subsetBar.classList.add('hidden');
     trainLearnBtn.classList.add('hidden');
@@ -1698,8 +1862,12 @@ function resetSolveTelemetry() {
   timerDisplay.classList.remove('insp-warn', 'insp-danger');
   telemetryCard.classList.add('hidden');
   cfopCard.classList.add('hidden');
+  llCard.classList.add('hidden');
   cfopTracker.reset();
+  llTracker.reset();
   gyroRotTracker.reset();
+  permDoneBeforeAuf = false;
+  clearFlashWindow();
   mRecog.textContent = '—';
   mExec.textContent = '—';
   mMoves.textContent = '0';
@@ -1721,6 +1889,7 @@ function enterReadyPhase(message: string) {
   renderScrambleBar();
   soundFX.playReady();
   triggerHaptic(20);
+  triggerFlashWindow();
   tickReady();
 }
 
@@ -1785,6 +1954,7 @@ async function rechainCurrentTarget(forceKociemba = false) {
     !forceKociemba &&
     smartAlgSetup &&
     curMode !== 'full' &&
+    curMode !== 'll' &&
     curMode !== 'cross' &&
     curMode !== 'xcross' &&
     currentTrainCase &&
@@ -1806,6 +1976,7 @@ async function rechainCurrentTarget(forceKociemba = false) {
       inspCueStage = 0;
       setPhase('READY');
       renderScrambleBar();
+      triggerFlashWindow();
       if (wcaInspection) tickReady();
       liveAlgEl.textContent = 'Apply the smart algorithm setup above, then hold Spacebar or the pad below.';
       return;
@@ -1859,6 +2030,7 @@ async function rechainCurrentTarget(forceKociemba = false) {
     inspCueStage = 0;
     setPhase('READY');
     renderScrambleBar();
+    triggerFlashWindow();
     if (wcaInspection) tickReady();
     liveAlgEl.textContent = 'Scramble your cube using the moves above, then hold Spacebar or the pad below.';
     return;
@@ -1901,6 +2073,22 @@ async function prepareNextCase(forcedCase?: TrainerCase) {
     currentCaseName = 'Full 3×3 CFOP Solve';
     currentHint = 'Auto-tracks Cross → F2L 1–4 → OLL → PLL + y-rotations';
     groupLabel = `3×3 FULL CFOP · ${colorNeutral ? 'COLOR NEUTRAL' : spec.bottomColor.toUpperCase() + ' CROSS'}`;
+  } else if (mode === 'll') {
+    const ollPool = CASE_BANK.oll.map((c) => getStyledCase(c, handStyle));
+    const pllPool = CASE_BANK.pll.map((c) => getStyledCase(c, handStyle));
+    const pickedOll = pickSmartCase(ollPool, history, currentCaseId, smartSRS, masteryMap);
+    const pickedPll = pllPool[Math.floor(Math.random() * pllPool.length)];
+    const preAuf = ['', 'U', "U'", 'U2'][Math.floor(Math.random() * 4)];
+    currentSetupFromSolved = preAuf
+      ? `${pickedPll.setup} ${pickedOll.setup} ${preAuf}`
+      : `${pickedPll.setup} ${pickedOll.setup}`;
+    currentLlOllName = pickedOll.name;
+    currentLlPllName = pickedPll.name;
+    currentCaseId = `ll-${pickedOll.id}-${pickedPll.id}`;
+    currentCaseName = `${pickedOll.name} → ${pickedPll.name}`;
+    currentHint = `${pickedOll.hint}   →   ${pickedPll.hint}`;
+    currentHintMeta = `Strict AUF Mandatory · ${handStyle}`;
+    groupLabel = 'OLL → PLL TRANSITION CHAIN';
   } else if (mode === 'cross') {
     caseNameEl.textContent = `Finding exact ${crossDepth}-move Cross...`;
     const gen = await requestExactCross(crossDepth);
@@ -2094,7 +2282,7 @@ function handleMove(displayMove: string, hardwareMove: string, rawPacket?: MoveP
 
   if (phase === 'SCRAMBLE') {
     const curMode = mode;
-    if (trainSmartPlan && curMode !== 'full' && curMode !== 'cross' && curMode !== 'xcross') {
+    if (trainSmartPlan && curMode !== 'full' && curMode !== 'll' && curMode !== 'cross' && curMode !== 'xcross') {
       if (!trainSmartHasSlice) {
         const adv = advanceGuidedQueue(trainSmartGuidedQueue, displayMove);
         trainSmartGuidedQueue = adv.nextQueue;
@@ -2148,6 +2336,7 @@ function handleMove(displayMove: string, hardwareMove: string, rawPacket?: MoveP
     const preSec = (firstMoveAt - readyAt) / 1000;
     mRecog.textContent = `${preSec.toFixed(2)}s`;
     if (mode === 'full') cfopTracker.start(firstMoveAt);
+    if (mode === 'll') llTracker.start(readyAt, firstMoveAt, currentLlOllName, currentLlPllName);
     if (mode === 'full' || mode === 'f2l') gyroRotTracker.start();
     setPhase('SOLVING');
     tickTimer();
@@ -2165,20 +2354,36 @@ function handleMove(displayMove: string, hardwareMove: string, rawPacket?: MoveP
     if (mode === 'full') {
       cfopTracker.onTurn(hardwareFacelets, orientation, colorNeutral, displayMove, now);
     }
+    if (mode === 'll') {
+      llTracker.onTurn(hardwareFacelets, orientation, displayMove, now);
+    }
 
     const isCrossLike = mode === 'cross' || mode === 'xcross';
     const isInspMode = isCrossLike || mode === 'full';
     const candidates = getOrientedFacelets(hardwareFacelets, orientation, isCrossLike ? colorNeutral : true);
+
+    // Detect exact moment permutation finishes prior to a mandatory Post-AUF turn (PLL / ZBLL / OLL->PLL)
+    if (!permDoneBeforeAuf && (mode === 'pll' || mode === 'zbll' || mode === 'll')) {
+      const checkMode = mode === 'll' ? 'pll' : mode;
+      const permOnly = candidates.some((f) => checkGoal(f, checkMode, { strictAUF: false }));
+      const permAndAuf = candidates.some((f) => checkGoal(f, checkMode, { strictAUF: true }));
+      if (permOnly && !permAndAuf) {
+        permDoneBeforeAuf = true;
+      }
+    }
+
     const solved = candidates.some((f) => checkGoal(f, mode, { targetSlot, strictAUF }));
 
     if (solved) {
       cancelAnimationFrame(rafId);
       const preSec = (firstMoveAt - readyAt) / 1000;
       const fallbackExec = (now - firstMoveAt) / 1000;
+      clearFlashWindow();
       const tel = computeSolveTelemetry(
         solveTurnSamples,
         fallbackExec,
-        metronomeEnabled ? metronomeBpm : undefined
+        metronomeEnabled ? metronomeBpm : undefined,
+        permDoneBeforeAuf
       );
       const execSec = tel.execSec;
       const tps = execSec > 0 ? solveMoves.length / execSec : 0;
@@ -2193,6 +2398,7 @@ function handleMove(displayMove: string, hardwareMove: string, rawPacket?: MoveP
       const headlineSec = isInspMode ? execSec : preSec + execSec;
       const rotations = mode === 'full' || mode === 'f2l' ? gyroRotTracker.stop() : undefined;
       let cfopSplits: CfopStageSplit[] | undefined;
+      let llSplit: LlTransitionSplit | undefined;
 
       timerDisplay.textContent = inspPenalty ? `${execSec.toFixed(2)} (${inspPenalty})` : execSec.toFixed(2);
       mExec.textContent = `${execSec.toFixed(2)}s`;
@@ -2215,8 +2421,19 @@ function handleMove(displayMove: string, hardwareMove: string, rawPacket?: MoveP
         cfopCard.classList.remove('hidden');
       }
 
+      if (mode === 'll') {
+        llSplit = llTracker.finalize(now);
+        llCasePill.textContent = `${llSplit.ollName} → ${llSplit.pllName}`;
+        llAdviceLine.textContent = getLlAdvice(llSplit);
+        llBreakdownMount.innerHTML = renderLlSplitHTML(llSplit, false);
+        llCard.classList.remove('hidden');
+      }
+
       // Display live Move-by-Move Split Timeline & Regrip Diagnostics
       const summaryParts = [tel.bottleneckText];
+      if (tel.aufMove && typeof tel.aufMs === 'number') {
+        summaryParts.unshift(`Post-AUF ${tel.aufMove}: ${tel.aufMs}ms`);
+      }
       if (mode === 'f2l' && typeof rotations === 'number') {
         summaryParts.unshift(rotations === 0 ? 'Rotationless ✓' : `${rotations} y-rot`);
       }
@@ -2263,6 +2480,9 @@ function handleMove(displayMove: string, hardwareMove: string, rawPacket?: MoveP
         inspPenalty,
         cfopSplits,
         rotations,
+        aufMove: tel.aufMove,
+        aufMs: tel.aufMs,
+        llSplit,
       });
 
       if (isCrossLike && solveMoves.length > activeDepth) {
@@ -2450,7 +2670,7 @@ document.getElementById('home-learn-pills')!.addEventListener('click', (e) => {
 document.getElementById('lib-open-dojo-btn')!.addEventListener('click', () => openLearnDojo(libMode));
 
 trainLearnBtn.addEventListener('click', () => {
-  if (mode === 'full' || mode === 'cross' || mode === 'xcross') return;
+  if (mode === 'full' || mode === 'll' || mode === 'cross' || mode === 'xcross') return;
   openLearnDojo(mode, currentCaseId);
 });
 
@@ -2732,7 +2952,7 @@ document.getElementById('mode-tabs')!.addEventListener('click', (e) => {
 });
 
 subsetDueBtn.addEventListener('click', () => {
-  if (mode === 'full' || mode === 'cross' || mode === 'xcross') return;
+  if (mode === 'full' || mode === 'll' || mode === 'cross' || mode === 'xcross') return;
   const due = getDueCasesForMode(masteryMap, mode, handStyle);
   if (due.length === 0) return;
   activeDueOnly[mode] = !activeDueOnly[mode];
@@ -2743,7 +2963,7 @@ subsetDueBtn.addEventListener('click', () => {
 });
 
 subsetPills.addEventListener('click', (e) => {
-  if (mode === 'full' || mode === 'cross' || mode === 'xcross') return;
+  if (mode === 'full' || mode === 'll' || mode === 'cross' || mode === 'xcross') return;
   const btn = (e.target as HTMLElement).closest('button[data-group]') as HTMLButtonElement | null;
   if (!btn) return;
   activeDueOnly[mode] = false;
@@ -2763,7 +2983,7 @@ subsetPills.addEventListener('click', (e) => {
 });
 
 subsetLearnedBtn.addEventListener('click', () => {
-  if (mode === 'full' || mode === 'cross' || mode === 'xcross') return;
+  if (mode === 'full' || mode === 'll' || mode === 'cross' || mode === 'xcross') return;
   const learned = getLearnedCasesForMode(mode);
   if (learned.length === 0) {
     showToast(`No ${mode.toUpperCase()} cases learned yet — opening Repetition Dojo!`);
@@ -2778,7 +2998,7 @@ subsetLearnedBtn.addEventListener('click', () => {
 });
 
 subset2LookBtn.addEventListener('click', () => {
-  if (mode === 'full' || mode === 'cross' || mode === 'xcross') return;
+  if (mode === 'full' || mode === 'll' || mode === 'cross' || mode === 'xcross') return;
   active2LookPreset[mode] = !active2LookPreset[mode];
   activeDueOnly[mode] = false;
   activeLearnedOnly[mode] = false;
@@ -2787,7 +3007,7 @@ subset2LookBtn.addEventListener('click', () => {
 });
 
 document.getElementById('subset-all-btn')!.addEventListener('click', () => {
-  if (mode === 'full' || mode === 'cross' || mode === 'xcross') return;
+  if (mode === 'full' || mode === 'll' || mode === 'cross' || mode === 'xcross') return;
   active2LookPreset[mode] = false;
   activeLearnedOnly[mode] = false;
   selectedSubsets[mode].clear();
@@ -2991,6 +3211,37 @@ metroToggle.addEventListener('change', () => setMetronome(metroToggle.checked));
 
 metroBpmQuick.addEventListener('change', () => setMetronome(metronomeEnabled, Number(metroBpmQuick.value)));
 metroBpmSelect.addEventListener('change', () => setMetronome(metronomeEnabled, Number(metroBpmSelect.value)));
+
+function setFlashRecog(enabled: boolean, windowMs = flashWindowMs) {
+  flashRecog = enabled;
+  flashWindowMs = windowMs;
+  persistSettings();
+  syncProDrillUI();
+  if (enabled && phase === 'READY' && isFlashEligibleMode(mode)) {
+    triggerFlashWindow();
+  } else {
+    clearFlashWindow();
+    syncBlindAndMetronome();
+  }
+}
+
+flashQuickBtn.addEventListener('click', () => {
+  setFlashRecog(!flashRecog);
+  showToast(
+    flashRecog
+      ? flashWindowMs > 0
+        ? `2-Sided Flash ON (${flashWindowMs}ms on LL modes)`
+        : '2-Sided Camera Lock ON (Front + Right only)'
+      : '2-Sided Flash OFF'
+  );
+});
+flashToggle.addEventListener('change', () => setFlashRecog(flashToggle.checked));
+flashMsQuick.addEventListener('change', () => setFlashRecog(flashRecog, Number(flashMsQuick.value)));
+flashMsSelect.addEventListener('change', () => setFlashRecog(flashRecog, Number(flashMsSelect.value)));
+flashReflashBtn.addEventListener('click', () => {
+  triggerFlashWindow();
+  syncBlindAndMetronome();
+});
 autoNextToggle.addEventListener('change', () => { autoChain = autoNextToggle.checked; persistSettings(); });
 srsToggle.addEventListener('change', () => { smartSRS = srsToggle.checked; persistSettings(); });
 dueGateToggle.addEventListener('change', () => {

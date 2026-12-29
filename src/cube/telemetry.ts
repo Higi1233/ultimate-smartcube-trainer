@@ -14,6 +14,7 @@ export interface MoveSplit {
   gapMs: number;
   isRegrip: boolean;
   isPause: boolean;
+  isAuf?: boolean;
 }
 
 export interface SolveTelemetry {
@@ -24,6 +25,8 @@ export interface SolveTelemetry {
   splits: MoveSplit[];
   rhythmScore: number | null;
   bottleneckText: string;
+  aufMove?: string;
+  aufMs?: number;
 }
 
 function turnsOf(move: string): number {
@@ -43,7 +46,8 @@ function formatMove(face: string, turns: number): string {
 export function computeSolveTelemetry(
   samples: RawTurnSample[],
   fallbackExecSec: number,
-  metronomeBpm?: number
+  metronomeBpm?: number,
+  hasPostAuf = false
 ): SolveTelemetry {
   if (samples.length === 0) {
     return {
@@ -77,7 +81,6 @@ export function computeSolveTelemetry(
     }
   }
 
-  // Compress consecutive same-face 90° turns into HTM while preserving exact entry/exit timestamps
   const entries: { face: string; turns: number; startTs: number; endTs: number }[] = [];
   for (let i = 0; i < samples.length; i++) {
     const face = samples[i].displayMove[0];
@@ -122,6 +125,16 @@ export function computeSolveTelemetry(
     splits.push({ move, gapMs, isRegrip, isPause });
   }
 
+  // Flag exact Post-AUF turn & hesitation latency when permutation completed prior to final U turn
+  let aufMove: string | undefined;
+  let aufMs: number | undefined;
+  const lastSplit = splits[splits.length - 1];
+  if (hasPostAuf && splits.length >= 2 && lastSplit && lastSplit.move.startsWith('U')) {
+    lastSplit.isAuf = true;
+    aufMove = lastSplit.move;
+    aufMs = lastSplit.gapMs;
+  }
+
   let execSec = Math.max(0.01, fallbackExecSec);
   if (timestamps.length >= 2) {
     const span = (timestamps[timestamps.length - 1] - timestamps[0]) / 1000;
@@ -147,7 +160,7 @@ export function computeSolveTelemetry(
     bottleneckText = `Mild regrip: ${maxGapMs}ms before ${slowestMove} (move #${slowestIdx})`;
   }
 
-  return { execSec, pauses, regrips, maxGapMs, splits, rhythmScore, bottleneckText };
+  return { execSec, pauses, regrips, maxGapMs, splits, rhythmScore, bottleneckText, aufMove, aufMs };
 }
 
 export function renderSplitTimelineHTML(splits: MoveSplit[], compact = false): string {
@@ -158,8 +171,18 @@ export function renderSplitTimelineHTML(splits: MoveSplit[], compact = false): s
     .map((s, idx) => {
       const weight = idx === 0 ? 55 : Math.max(35, s.gapMs);
       const pct = ((weight / totalGap) * 100).toFixed(2);
-      const cls = s.isPause ? 'seg-pause' : s.isRegrip ? 'seg-regrip' : 'seg-fast';
-      const tip = idx === 0 ? `${s.move} (start)` : `${s.move} (+${s.gapMs}ms)`;
+      const cls = s.isAuf
+        ? 'seg-auf'
+        : s.isPause
+        ? 'seg-pause'
+        : s.isRegrip
+        ? 'seg-regrip'
+        : 'seg-fast';
+      const tip = s.isAuf
+        ? `Post-AUF ${s.move} (+${s.gapMs}ms)`
+        : idx === 0
+        ? `${s.move} (start)`
+        : `${s.move} (+${s.gapMs}ms)`;
       return `<span class="tl-seg ${cls}" style="width:${pct}%" title="${tip}"></span>`;
     })
     .join('');
@@ -170,8 +193,12 @@ export function renderSplitTimelineHTML(splits: MoveSplit[], compact = false): s
 
   const chips = splits
     .map((s, idx) => {
-      const cls = s.isPause ? 'pause' : s.isRegrip ? 'regrip' : 'fast';
       const msLabel = idx === 0 ? '0ms' : `${s.gapMs}ms`;
+      if (s.isAuf) {
+        const aufCls = s.gapMs >= 300 ? 'auf-slow' : s.gapMs >= 160 ? 'auf-warn' : 'auf-fast';
+        return `<span class="split-chip ${aufCls}"><strong>AUF ${s.move}</strong><em>${msLabel}</em></span>`;
+      }
+      const cls = s.isPause ? 'pause' : s.isRegrip ? 'regrip' : 'fast';
       return `<span class="split-chip ${cls}"><strong>${s.move}</strong><em>${msLabel}</em></span>`;
     })
     .join('');

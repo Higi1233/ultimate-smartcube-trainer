@@ -4,6 +4,7 @@ import type { TargetSlotOption } from './xcrossGen';
 import type { HandStyle } from './algScorer';
 import type { MoveSplit } from './telemetry';
 import type { CfopStageSplit } from './cfopTracker';
+import type { LlTransitionSplit } from './llTracker';
 import type { CaseProgress } from './algLearn';
 import type { CustomAlgMap } from './customAlgs';
 
@@ -29,6 +30,9 @@ export interface SolveRecord {
   inspPenalty?: '+2' | 'DNF';
   cfopSplits?: CfopStageSplit[];
   rotations?: number;
+  aufMove?: string;
+  aufMs?: number;
+  llSplit?: LlTransitionSplit;
 }
 
 export interface AppSettings {
@@ -55,6 +59,8 @@ export interface AppSettings {
   metronomeEnabled: boolean;
   metronomeBpm: number;
   strictDueGate: boolean;
+  flashRecog: boolean;
+  flashWindowMs: number;
 }
 
 const SETTINGS_KEY = 'smartcube_trainer_settings_v2';
@@ -85,6 +91,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   metronomeEnabled: false,
   metronomeBpm: 180,
   strictDueGate: true,
+  flashRecog: false,
+  flashWindowMs: 400,
 };
 
 export function loadSettings(): AppSettings {

@@ -7,7 +7,7 @@ import { invertAlg } from './cubeEngine';
 import { scoreAlgorithm, type HandStyle } from './algScorer';
 import { getCustomAlg } from './customAlgs';
 
-export type AlgMode = Exclude<TrainerMode, 'full' | 'cross' | 'xcross'>;
+export type AlgMode = Exclude<TrainerMode, 'full' | 'cross' | 'xcross' | 'll'>;
 
 export interface TrainerCase {
   id: string;

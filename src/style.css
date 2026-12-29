@@ -1634,3 +1634,121 @@ body.zen-mode .pro-drill-bar { display: none !important; }
   color: var(--amber);
   font-weight: 700;
 }
+
+/* =========================================================
+   PATCH 8: 2-SIDED FLASH, OLL->PLL CHAINING & POST-AUF
+   ========================================================= */
+.flash-bar-track {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 5px;
+  z-index: 8;
+  background: rgba(148, 163, 184, 0.16);
+}
+.flash-bar-fill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #22d3ee, #fbbf24);
+  transform-origin: left center;
+}
+#flash-reflash-btn {
+  pointer-events: auto;
+  margin-top: 6px;
+}
+
+.ll-card {
+  padding: 15px 17px;
+  border-radius: 14px;
+  background: linear-gradient(145deg, rgba(167, 139, 250, 0.12), rgba(8, 12, 22, 0.94));
+  border: 1px solid rgba(167, 139, 250, 0.36);
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  animation: fadeIn 0.2s ease;
+}
+
+.ll-bar {
+  display: flex;
+  width: 100%;
+  height: 11px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(148, 163, 184, 0.12);
+  gap: 2px;
+}
+.ll-bar.compact { height: 6px; margin-top: 3px; }
+.ll-seg { height: 100%; min-width: 4px; border-radius: 3px; }
+.ll-seg.seg-oll { background: #fbbf24; }
+.ll-seg.seg-trans { background: #f87171; }
+.ll-seg.seg-pll { background: #a78bfa; }
+.ll-seg.seg-auf { background: #2dd4bf; }
+
+.ll-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+  gap: 8px;
+}
+.ll-grid > div {
+  padding: 9px 10px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.65);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  text-align: center;
+}
+.ll-grid span {
+  font-size: 0.66rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+.ll-grid strong {
+  font-family: var(--mono);
+  font-size: 0.95rem;
+  color: var(--text);
+}
+.ll-grid strong em {
+  font-style: normal;
+  font-size: 0.72rem;
+  color: var(--muted);
+  margin-left: 3px;
+}
+.ll-grid > div.good { border-color: rgba(52, 211, 153, 0.38); }
+.ll-grid > div.good strong { color: var(--emerald); }
+.ll-grid > div.warn { border-color: rgba(251, 191, 36, 0.42); }
+.ll-grid > div.warn strong { color: var(--amber); }
+.ll-grid > div.bad { border-color: rgba(248, 113, 113, 0.48); }
+.ll-grid > div.bad strong { color: var(--red); }
+
+/* Post-AUF Hesitation Chips & Bar Segment */
+.tl-seg.seg-auf { background: #2dd4bf; }
+.split-chip.auf-fast {
+  background: rgba(45, 212, 191, 0.16);
+  border-color: rgba(45, 212, 191, 0.5);
+}
+.split-chip.auf-fast strong,
+.split-chip.auf-fast em { color: #2dd4bf; font-weight: 700; }
+
+.split-chip.auf-warn {
+  background: rgba(251, 191, 36, 0.16);
+  border-color: rgba(251, 191, 36, 0.5);
+}
+.split-chip.auf-warn strong,
+.split-chip.auf-warn em { color: var(--amber); font-weight: 700; }
+
+.split-chip.auf-slow {
+  background: rgba(248, 113, 113, 0.18);
+  border-color: rgba(248, 113, 113, 0.55);
+}
+.split-chip.auf-slow strong,
+.split-chip.auf-slow em { color: var(--red); font-weight: 700; }
+
+.auf-pill {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: #2dd4bf;
+}
