@@ -480,7 +480,8 @@ export class SmartCube3D {
   public async replaySolve(
     startOrientedFacelets: string,
     moves: string[],
-    onStep?: (index: number) => void
+    onStep?: (index: number) => void,
+    stepMs = 210
   ): Promise<void> {
     const token = ++this.replayToken;
     this.isReplaying = true;
@@ -490,14 +491,15 @@ export class SmartCube3D {
     this.applyStickerColors(state);
     await new Promise((r) => setTimeout(r, 260));
 
+    const animDur = Math.max(95, Math.round(stepMs * 0.76));
     for (let i = 0; i < moves.length; i++) {
       if (token !== this.replayToken) return;
       const mv = moves[i];
       if (onStep) onStep(i);
       const nextState = applyMove(state, mv);
-      this.startTurnAnimation(mv, nextState, 155);
+      this.startTurnAnimation(mv, nextState, animDur);
       state = nextState;
-      await new Promise((r) => setTimeout(r, 210));
+      await new Promise((r) => setTimeout(r, stepMs));
     }
 
     if (token !== this.replayToken) return;
@@ -526,13 +528,25 @@ export class SmartCube3D {
     const suffix = displayMove.slice(1);
     const mult = suffix === "'" ? -1 : suffix === '2' ? 2 : 1;
 
-    const spec: Record<string, { axis: 'x' | 'y' | 'z'; layer: number; dir: number }> = {
-      U: { axis: 'y', layer: 1, dir: -1 },
-      D: { axis: 'y', layer: -1, dir: 1 },
-      R: { axis: 'x', layer: 1, dir: -1 },
-      L: { axis: 'x', layer: -1, dir: 1 },
-      F: { axis: 'z', layer: 1, dir: -1 },
-      B: { axis: 'z', layer: -1, dir: 1 },
+    const spec: Record<string, { axis: 'x' | 'y' | 'z'; layers: number[]; dir: number }> = {
+      U: { axis: 'y', layers: [1], dir: -1 },
+      D: { axis: 'y', layers: [-1], dir: 1 },
+      R: { axis: 'x', layers: [1], dir: -1 },
+      L: { axis: 'x', layers: [-1], dir: 1 },
+      F: { axis: 'z', layers: [1], dir: -1 },
+      B: { axis: 'z', layers: [-1], dir: 1 },
+      u: { axis: 'y', layers: [0, 1], dir: -1 },
+      d: { axis: 'y', layers: [-1, 0], dir: 1 },
+      r: { axis: 'x', layers: [0, 1], dir: -1 },
+      l: { axis: 'x', layers: [-1, 0], dir: 1 },
+      f: { axis: 'z', layers: [0, 1], dir: -1 },
+      b: { axis: 'z', layers: [-1, 0], dir: 1 },
+      M: { axis: 'x', layers: [0], dir: 1 },
+      E: { axis: 'y', layers: [0], dir: 1 },
+      S: { axis: 'z', layers: [0], dir: -1 },
+      x: { axis: 'x', layers: [-1, 0, 1], dir: -1 },
+      y: { axis: 'y', layers: [-1, 0, 1], dir: -1 },
+      z: { axis: 'z', layers: [-1, 0, 1], dir: -1 },
     };
 
     const cfg = spec[face];
@@ -541,7 +555,7 @@ export class SmartCube3D {
       return;
     }
 
-    const active = this.cubies.filter((c) => c[cfg.axis] === cfg.layer);
+    const active = this.cubies.filter((c) => cfg.layers.includes(c[cfg.axis]));
     this.pivot.rotation.set(0, 0, 0);
     for (const c of active) this.pivot.add(c.group);
 

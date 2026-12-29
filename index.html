@@ -117,6 +117,15 @@
           </div>
         </div>
 
+        <div class="learn-banner" id="home-learn-banner">
+          <div class="learn-banner-copy">
+            <span class="badge">NEW · MUSCLE-MEMORY DOJO</span>
+            <h2>Don't know OLL, ZBLS, or ZBLL yet?</h2>
+            <p>Learn one algorithm at a time through guided reps, trigger chunking, slow-motion 3D playback, and progressive hint fading until it's locked into muscle memory.</p>
+          </div>
+          <div class="learn-banner-actions" id="home-learn-pills"></div>
+        </div>
+
         <div class="section-head">
           <h2>Training Disciplines</h2>
           <span>Select a module to jump straight into live chained drills</span>
@@ -181,6 +190,7 @@
           </div>
           <div class="ctx-group">
             <span class="badge ready" id="active-count-badge">0 cases</span>
+            <button id="subset-learned-btn" class="accent sm hidden">Learned (0)</button>
             <button id="subset-2look-btn" class="accent sm hidden">2-Look</button>
             <button id="subset-all-btn" class="sm">All</button>
           </div>
@@ -196,6 +206,7 @@
             <div class="arena-actions">
               <div class="ref-inline" id="ref-banner"></div>
               <button id="rechain-btn" class="ghost sm" title="Compute shortest path from current state">Re-chain</button>
+              <button id="train-learn-btn" class="accent sm hidden" title="Learn this algorithm step-by-step through repetitions">🎓 Learn Reps</button>
               <button id="hint-btn" class="ghost sm">Show Alg</button>
               <button id="next-case-btn" class="accent sm">Next (Space)</button>
             </div>
@@ -221,9 +232,11 @@
           </div>
 
           <div class="cube-stage">
-            <div class="cube-viewport">
-              <div id="cube-mount"></div>
-              <div class="cube-shadow"></div>
+            <div id="train-cube-slot">
+              <div class="cube-viewport" id="cube-viewport">
+                <div id="cube-mount"></div>
+                <div class="cube-shadow"></div>
+              </div>
             </div>
             <div class="timer-panel">
               <div class="phase-pill" id="phase-pill">SCRAMBLE</div>
@@ -261,11 +274,14 @@
             <h2>Algorithm Vault</h2>
             <p>Fingertrick-first ranked algorithms with instant smart-cube drill launch</p>
           </div>
-          <div class="tabs" id="lib-mode-tabs">
+          <div class="lib-head-actions">
+            <button id="lib-open-dojo-btn" class="primary sm">🎓 Open Repetition Dojo</button>
+            <div class="tabs" id="lib-mode-tabs">
             <button data-lib-mode="oll" class="active">OLL (57)</button>
             <button data-lib-mode="pll">PLL (21)</button>
             <button data-lib-mode="zbls">ZBLS</button>
             <button data-lib-mode="zbll">ZBLL</button>
+          </div>
           </div>
         </div>
 
@@ -281,6 +297,98 @@
 
         <div class="pill-row lib-groups" id="lib-group-pills"></div>
         <div class="lib-grid" id="lib-grid"></div>
+      </section>
+
+      <!-- PAGE 3B: GUIDED ALGORITHM LEARNING DOJO -->
+      <section class="page" id="page-learn">
+        <div class="page-header">
+          <div>
+            <h2>Algorithm Repetition Dojo</h2>
+            <p>Watch in 3D → Execute guided chunks → Recall with fading hints → Master blind</p>
+          </div>
+          <div class="tabs" id="learn-mode-tabs">
+            <button data-learn-mode="oll" class="active">OLL</button>
+            <button data-learn-mode="pll">PLL</button>
+            <button data-learn-mode="zbls">ZBLS</button>
+            <button data-learn-mode="zbll">ZBLL</button>
+          </div>
+        </div>
+
+        <div class="learn-curriculum-bar">
+          <div class="learn-prog-wrap">
+            <div class="learn-prog-head">
+              <strong id="learn-progress-label">OLL Mastery: 0 / 57 Mastered (0 Learning)</strong>
+              <select id="learn-reps-target-select" title="Repetitions required to master a case">
+                <option value="5">5 reps to Master</option>
+                <option value="8" selected>8 reps to Master</option>
+                <option value="12">12 reps to Master</option>
+              </select>
+            </div>
+            <div class="xp-track"><div class="xp-fill" id="learn-progress-fill" style="width: 0%"></div></div>
+          </div>
+
+          <div class="learn-nav-row">
+            <button id="learn-prev-btn" class="ghost sm">← Prev</button>
+            <select id="learn-case-select" aria-label="Select algorithm to learn"></select>
+            <button id="learn-next-btn" class="ghost sm">Next →</button>
+            <button id="learn-next-unseen-btn" class="primary sm">Next Unlearned →</button>
+          </div>
+        </div>
+
+        <div class="arena-card learn-arena">
+          <div class="arena-head">
+            <div>
+              <span class="case-group" id="learn-case-group">OLL · 2-LOOK FUNDAMENTAL</span>
+              <h2 id="learn-case-name">Loading case...</h2>
+            </div>
+            <div class="arena-actions">
+              <span class="badge" id="learn-status-badge">New</span>
+              <button id="learn-demo-slow-btn" class="accent sm">▶ Slow 3D (0.5×)</button>
+              <button id="learn-demo-fast-btn" class="ghost sm">▶ Normal 3D</button>
+              <button id="learn-rechain-btn" class="ghost sm">Re-chain</button>
+              <button id="learn-mark-mastered-btn" class="ghost sm">Mark Mastered</button>
+            </div>
+          </div>
+
+          <!-- Repetition Progress & Stage Indicator -->
+          <div class="learn-stage-strip">
+            <div>
+              <span class="learn-stage-pill" id="learn-stage-badge">STAGE 1 · GUIDED REPS</span>
+              <span class="learn-stage-hint" id="learn-stage-hint">Follow the highlighted trigger chunks on your cube.</span>
+            </div>
+            <div class="rep-dots" id="learn-rep-dots"></div>
+          </div>
+
+          <!-- Setup Scramble Strip -->
+          <div class="learn-setup-wrap">
+            <span class="learn-strip-label" id="learn-setup-label">Setup Scramble</span>
+            <div class="scramble-bar" id="learn-scramble-bar"></div>
+          </div>
+
+          <div class="cube-stage">
+            <div id="learn-cube-slot"></div>
+
+            <div class="learn-guide-panel">
+              <div class="learn-guide-head">
+                <span class="learn-strip-label">Algorithm Chunks</span>
+                <div class="row-btns">
+                  <button id="learn-peek-btn" class="ghost sm hidden">👁 Peek Alg</button>
+                  <button id="learn-reset-rep-btn" class="ghost sm">Reset Reps</button>
+                </div>
+              </div>
+
+              <div class="alg-chunks-box" id="learn-alg-guide"></div>
+
+              <div class="learn-alt-box hidden" id="learn-alt-box"></div>
+
+              <div class="live-alg" id="learn-live-feedback">Scramble into the case above to begin Rep 1.</div>
+
+              <button id="learn-manual-done-btn" class="primary lg hidden" type="button">
+                ✓ I Executed This Rep (Next Rep)
+              </button>
+            </div>
+          </div>
+        </div>
       </section>
 
       <!-- PAGE 4: ANALYTICS & SESSION LOG -->
