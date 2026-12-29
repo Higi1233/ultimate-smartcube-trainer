@@ -40,6 +40,7 @@ export interface AppSettings {
   manualMode: boolean;
   handStyle: HandStyle;
   colorPalette: ColorPalette;
+  smartAlgSetup: boolean;
 }
 
 const SETTINGS_KEY = 'smartcube_trainer_settings_v2';
@@ -64,6 +65,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   manualMode: false,
   handStyle: 'RH',
   colorPalette: 'standard',
+  smartAlgSetup: true,
 };
 
 export function loadSettings(): AppSettings {

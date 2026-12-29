@@ -212,6 +212,10 @@
             </div>
           </div>
 
+          <div class="smart-setup-banner hidden" id="train-smart-setup-bar">
+            <span id="train-smart-setup-label"></span>
+            <button id="train-force-kociemba-btn" class="ghost sm">Use Kociemba</button>
+          </div>
           <div class="scramble-bar" id="scramble-bar"></div>
           <div class="hint-bar hidden" id="hint-bar"></div>
 
@@ -361,7 +365,10 @@
 
           <!-- Setup Scramble Strip -->
           <div class="learn-setup-wrap">
-            <span class="learn-strip-label" id="learn-setup-label">Setup Scramble</span>
+            <div class="learn-setup-head">
+              <span class="learn-strip-label" id="learn-setup-label">Setup Scramble</span>
+              <button id="learn-switch-partner-btn" class="accent sm hidden">⇄ Practice Partner</button>
+            </div>
             <div class="scramble-bar" id="learn-scramble-bar"></div>
           </div>
 
@@ -499,6 +506,13 @@
                 <option value="white-bottom" selected>White Bottom · Yellow Top (Green Front)</option>
                 <option value="white-top">Yellow Bottom · White Top (Green Front)</option>
               </select>
+            </div>
+            <div class="setting-row">
+              <div>
+                <strong>Smart Alg-to-Alg Setups (OLL / PLL / ZBLS / ZBLL)</strong>
+                <p>Use self-loops (e.g. T-Perm) and partner algorithms (e.g. Anti-Sune → Sune) instead of 18-move Kociemba scrambles</p>
+              </div>
+              <label class="switch"><input type="checkbox" id="smart-setup-toggle" checked /><span></span></label>
             </div>
             <div class="setting-row">
               <div>

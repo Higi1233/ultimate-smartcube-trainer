@@ -58,6 +58,12 @@ import {
   type CaseProgress,
   type GuidedStep,
 } from './cube/algLearn';
+import {
+  getSmartSetupPlan,
+  isGoalSolvedForSetup,
+  matchesTargetPattern,
+  type SmartSetupPlan,
+} from './cube/algSetup';
 
 type PageId = 'home' | 'train' | 'library' | 'learn' | 'stats' | 'settings';
 type Phase = 'SCRAMBLE' | 'READY' | 'SOLVING' | 'SOLVED';
@@ -74,6 +80,7 @@ let orientation: OrientationMode = settings.orientation;
 let colorNeutral = settings.colorNeutral;
 let strictAUF = settings.strictAUF;
 let autoChain = settings.autoChain;
+let smartAlgSetup = settings.smartAlgSetup;
 let smartSRS = settings.smartSRS;
 let dailyGoal = settings.dailyGoal;
 let showSim = settings.showSim;
@@ -96,6 +103,11 @@ let learnCaseIndex = 0;
 let learnTargetReps = 8;
 let learnPhase: 'SCRAMBLE' | 'EXECUTE' = 'SCRAMBLE';
 let learnScrambleQueue: QueueMove[] = [];
+let learnSetupPlan: SmartSetupPlan | null = null;
+let learnSetupTokens: string[] = [];
+let learnSetupGuidedQueue: GuidedStep[] = [];
+let learnSetupHasSlice = false;
+let learnSelfLoopGoal: 'TO_SOLVED' | 'TO_CASE' = 'TO_SOLVED';
 let learnTargetHardware = SOLVED_FACELETS;
 let learnStartDisplay = SOLVED_FACELETS;
 let learnGuidedQueue: GuidedStep[] = [];
@@ -105,6 +117,13 @@ let learnPeekingNow = false;
 let learnRepStartedAt = 0;
 let learnDemoHighlightIdx = -1;
 let learnAutoTimer: number | null = null;
+
+// Train Smart Alg Setup state
+let currentTrainCase: TrainerCase | null = null;
+let trainSmartPlan: SmartSetupPlan | null = null;
+let trainSmartTokens: string[] = [];
+let trainSmartGuidedQueue: GuidedStep[] = [];
+let trainSmartHasSlice = false;
 
 const selectedSubsets: Record<AlgMode, Set<string>> = {
   zbls: new Set(),
@@ -184,6 +203,7 @@ const paletteSelect = document.getElementById('palette-select') as HTMLSelectEle
 const orientationSelect = document.getElementById('orientation-select') as HTMLSelectElement;
 const dailyGoalSelect = document.getElementById('daily-goal-select') as HTMLSelectElement;
 const gyroToggle = document.getElementById('gyro-toggle') as HTMLInputElement;
+const smartSetupToggle = document.getElementById('smart-setup-toggle') as HTMLInputElement;
 const autoNextToggle = document.getElementById('autonext-toggle') as HTMLInputElement;
 const srsToggle = document.getElementById('srs-toggle') as HTMLInputElement;
 const soundToggle = document.getElementById('sound-toggle') as HTMLInputElement;
@@ -207,6 +227,8 @@ const activeCountBadge = document.getElementById('active-count-badge')!;
 const caseGroupEl = document.getElementById('case-group')!;
 const caseNameEl = document.getElementById('case-name')!;
 const refBanner = document.getElementById('ref-banner')!;
+const trainSmartSetupBar = document.getElementById('train-smart-setup-bar')!;
+const trainSmartSetupLabel = document.getElementById('train-smart-setup-label')!;
 const scrambleBar = document.getElementById('scramble-bar')!;
 const hintBar = document.getElementById('hint-bar')!;
 const diagnosticCard = document.getElementById('diagnostic-card')!;
@@ -245,6 +267,7 @@ const learnStageBadge = document.getElementById('learn-stage-badge')!;
 const learnStageHint = document.getElementById('learn-stage-hint')!;
 const learnRepDots = document.getElementById('learn-rep-dots')!;
 const learnSetupLabel = document.getElementById('learn-setup-label')!;
+const learnSwitchPartnerBtn = document.getElementById('learn-switch-partner-btn') as HTMLButtonElement;
 const learnScrambleBar = document.getElementById('learn-scramble-bar')!;
 const learnAlgGuide = document.getElementById('learn-alg-guide')!;
 const learnAltBox = document.getElementById('learn-alt-box')!;
@@ -295,6 +318,7 @@ function persistSettings() {
     manualMode,
     handStyle,
     colorPalette,
+    smartAlgSetup,
   });
 }
 
@@ -441,7 +465,6 @@ function renderHomeDashboard() {
   document.getElementById('home-today-target')!.textContent = `/ ${dailyGoal} today`;
   document.getElementById('home-total-solves')!.textContent = String(history.length);
 
-  // Render Learn Dojo quick buttons on Home
   const homeLearnPills = document.getElementById('home-learn-pills')!;
   const algModes: AlgMode[] = ['oll', 'pll', 'zbls', 'zbll'];
   homeLearnPills.innerHTML = algModes
@@ -456,8 +479,8 @@ function renderHomeDashboard() {
     { id: 'xcross', title: 'XCross Trainer', tag: '1–8 Moves', desc: 'Progressive overload cross + 1st F2L slot targeting with exact optimal diagnostics.', scope: 'Exact IDA*' },
     { id: 'zbls', title: 'ZBLS Trainer', tag: 'Last Slot + EO', desc: 'Solve final F2L pair while orienting all four last-layer edges smoothly.', scope: `${CASE_BANK.zbls.length} Cases` },
     { id: 'oll', title: 'OLL Trainer', tag: '2-Look & Full', desc: 'Beginner 2-Look OLL preset plus all 57 fingertrick-ranked OLL algorithms.', scope: `${CASE_BANK.oll.length} Cases` },
-    { id: 'pll', title: 'PLL Trainer', tag: '2-Look & Full', desc: 'Beginner 2-Look PLL preset plus all 21 tournament PLLs with Recog/Exec splits.', scope: `${CASE_BANK.pll.length} Cases` },
-    { id: 'zbll', title: 'ZBLL Trainer', tag: '1-Look LL', desc: 'Full COLL-grouped ZBLL vault prioritized for RH, LH, or OH ergonomics.', scope: `${CASE_BANK.zbll.length} Cases` },
+    { id: 'pll', title: 'PLL Trainer', tag: '2-Look & Full', desc: 'Beginner 2-Look PLL preset plus all 21 tournament PLLs with Smart Alg Setups.', scope: `${CASE_BANK.pll.length} Cases` },
+    { id: 'zbll', title: 'ZBLL Trainer', tag: '1-Look LL', desc: 'Full COLL-grouped ZBLL vault with partner-alg setups and RH/LH/OH ranking.', scope: `${CASE_BANK.zbll.length} Cases` },
   ];
 
   const bento = document.getElementById('home-bento-grid')!;
@@ -576,8 +599,40 @@ function renderLibrary() {
       : '');
 }
 
+// Helper to render live-tracked Smart Alg Setup tokens inside a scramble bar
+function renderGuidedSetupTokens(
+  barEl: HTMLElement,
+  tokens: string[],
+  queue: GuidedStep[],
+  hasSlice: boolean
+) {
+  const head = queue[0];
+  let out = '';
+  if (!manualMode && !hasSlice && head?.isRecovery) {
+    out += `<span class="mv recovery">Undo: ${head.expectedMove}</span>`;
+  }
+  out += tokens
+    .map((tok, idx) => {
+      let cls = 'mv';
+      if (!manualMode && !hasSlice && head) {
+        if (idx < head.tokenIndex) cls = 'mv smart-done';
+        else if (idx === head.tokenIndex && !head.isRecovery) cls = 'mv next';
+      }
+      return `<span class="${cls}">${tok}</span>`;
+    })
+    .join('');
+  barEl.innerHTML = out;
+
+  if (!manualMode) {
+    const activeMv = barEl.querySelector('.mv.recovery, .mv.next') as HTMLElement | null;
+    if (activeMv && window.innerWidth <= 768) {
+      activeMv.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    }
+  }
+}
+
 // =========================================================
-// GUIDED ALGORITHM REPETITION DOJO LOGIC
+// GUIDED ALGORITHM REPETITION DOJO LOGIC (WITH SMART SETUPS)
 // =========================================================
 function getCurrentLearnCase(): TrainerCase {
   if (learnCaseList.length === 0) {
@@ -646,7 +701,7 @@ function renderLearnCurriculumChrome() {
     learnPeekBtn.classList.remove('hidden');
   } else {
     learnStageBadge.textContent = 'STAGE 3 · BLIND MASTERY';
-    learnStageHint.textContent = 'Full algorithm hidden with random U-AUF — execute cleanly from memory!';
+    learnStageHint.textContent = 'Full algorithm hidden — recognize the case and execute cleanly from memory!';
     learnPeekBtn.classList.remove('hidden');
   }
 
@@ -665,12 +720,42 @@ function renderLearnCurriculumChrome() {
 }
 
 function renderLearnScrambleBar() {
+  const cur = getCurrentLearnCase();
+  const hasPartner = Boolean(learnSetupPlan && learnSetupPlan.kind === 'partner' && learnSetupPlan.setupCase);
+  learnSwitchPartnerBtn.classList.toggle('hidden', !hasPartner);
+  if (hasPartner && learnSetupPlan?.setupCase) {
+    learnSwitchPartnerBtn.textContent = `⇄ Switch to ${learnSetupPlan.setupCase.name}`;
+  }
+
   if (!manualMode && learnPhase === 'EXECUTE') {
-    learnSetupLabel.textContent = 'Case Ready — Execute Algorithm Below';
-    learnScrambleBar.innerHTML = `<span class="mv done">Target Case Ready — Execute ${getCurrentLearnCase().name}!</span>`;
+    if (learnSetupPlan?.kind === 'self' && learnSelfLoopGoal === 'TO_CASE') {
+      learnSetupLabel.textContent = '♻ Self-Loop Mode — Zero Scramble Time!';
+      learnScrambleBar.innerHTML = `<span class="mv done">♻ Self-Loop Active — Execute ${cur.name} now (Solved → Case, counts as a rep!)</span>`;
+    } else if (learnSetupPlan?.kind === 'self') {
+      learnSetupLabel.textContent = '♻ Self-Loop Mode — Case Ready';
+      learnScrambleBar.innerHTML = `<span class="mv done">♻ Case Ready — Execute ${cur.name} back to Solved!</span>`;
+    } else {
+      learnSetupLabel.textContent = 'Case Ready — Execute Algorithm Below';
+      learnScrambleBar.innerHTML = `<span class="mv done">Target Case Ready — Execute ${cur.name}!</span>`;
+    }
     return;
   }
-  learnSetupLabel.textContent = manualMode ? 'Setup Moves (from Solved)' : 'Setup Scramble (Chained)';
+
+  // Smart Alg Setup (Partner Alg, Self-Loop Blind Setup, or Clean Inverse)
+  if (learnSetupPlan && learnSetupTokens.length > 0) {
+    if (learnSetupPlan.kind === 'self') {
+      learnSetupLabel.textContent = `♻ Self-Loop Setup — Run ${cur.name} once to set up Blind Recall`;
+    } else if (learnSetupPlan.kind === 'partner' && learnSetupPlan.setupCase) {
+      learnSetupLabel.textContent = `⚡ Learn While Setting Up · ${learnSetupPlan.setupCase.name} (${learnSetupPlan.setupCase.stm} STM)`;
+    } else {
+      learnSetupLabel.textContent = '⚡ Clean F2L-Preserving Inverse Setup';
+    }
+    renderGuidedSetupTokens(learnScrambleBar, learnSetupTokens, learnSetupGuidedQueue, learnSetupHasSlice);
+    return;
+  }
+
+  // Standard Kociemba Recovery Scramble (only when cube starts scrambled)
+  learnSetupLabel.textContent = 'Kociemba Alignment Scramble (Next reps will use Smart Alg Setups)';
   if (learnScrambleQueue.length === 0) {
     learnScrambleBar.innerHTML = `<span class="mv">Computing short setup scramble...</span>`;
     return;
@@ -735,7 +820,7 @@ function renderLearnAlgGuide() {
   learnAlgGuide.innerHTML = htmlOut;
 }
 
-async function loadLearnCase() {
+async function loadLearnCase(forceKociemba = false) {
   const token = ++latestChainToken;
   if (learnAutoTimer) {
     clearTimeout(learnAutoTimer);
@@ -745,38 +830,100 @@ async function loadLearnCase() {
   learnDemoHighlightIdx = -1;
   learnPeekedThisRep = false;
   learnPeekingNow = false;
+  learnSelfLoopGoal = 'TO_SOLVED';
 
   const cur = getCurrentLearnCase();
   const prog = getCaseProgress(masteryMap, cur.id);
   const stage = getRepStage(prog.reps, learnTargetReps);
 
-  // Use random U pre-AUF ONLY in Blind Mastery stage (for LL sets) so Guided/Faded stay canonical
-  const preAuf =
-    stage === 'blind' && learnMode !== 'zbls'
-      ? ['', 'U', "U'", 'U2'][Math.floor(Math.random() * 4)]
-      : '';
-  const setupAlg = preAuf ? `${cur.setup} ${preAuf}` : cur.setup;
-
-  learnTargetHardware = targetHardwareFromUserAlg(setupAlg, orientation);
+  const plan = getSmartSetupPlan(learnMode, cur, handStyle, masteryMap);
+  learnTargetHardware = targetHardwareFromUserAlg(cur.setup, orientation);
   learnStartDisplay = getOrientedFacelets(learnTargetHardware, orientation, false)[0];
 
-  const built = buildGuidedQueue(cur.hint);
-  learnGuidedQueue = built.queue;
-  learnHasSlice = built.hasSlice;
+  const builtExec = buildGuidedQueue(cur.hint);
+  learnGuidedQueue = builtExec.queue;
+  learnHasSlice = builtExec.hasSlice;
 
   cube3d.setDisplayMode(learnMode, 'FR');
   renderLearnCurriculumChrome();
-  renderLearnAlgGuide();
 
+  // Case 1: Physical cube is ALREADY in the exact target case pattern (e.g., after a Self-Loop rep!)
+  if (!manualMode && !forceKociemba && matchesTargetPattern(hardwareFacelets, orientation, learnMode, plan.targetSig)) {
+    learnSetupPlan = plan;
+    learnSetupTokens = [];
+    learnSetupGuidedQueue = [];
+    learnSelfLoopGoal = 'TO_SOLVED';
+    cube3d.setFacelets(getCurrentDisplayFacelets());
+    enterLearnExecutePhase('TO_SOLVED');
+    return;
+  }
+
+  // Case 2: Smart Alg-to-Alg Setup (Manual Mode OR cube is currently in a solved-goal state!)
+  const cubeReadyForSmart =
+    smartAlgSetup &&
+    !forceKociemba &&
+    (manualMode || isGoalSolvedForSetup(hardwareFacelets, orientation, learnMode));
+
+  if (cubeReadyForSmart) {
+    learnSetupPlan = plan;
+
+    // Self-Loop during Guided/Faded stages on a Smart Cube: ZERO scramble! Every run counts as a rep!
+    if (!manualMode && plan.kind === 'self' && stage !== 'blind') {
+      learnSetupTokens = [];
+      learnSetupGuidedQueue = [];
+      learnSelfLoopGoal = 'TO_CASE';
+      cube3d.setFacelets(getCurrentDisplayFacelets());
+      enterLearnExecutePhase('TO_CASE');
+      return;
+    }
+
+    // Partner Alg / Self-Loop Blind Setup / Clean Inverse
+    learnSetupTokens = plan.alg.trim().split(/\s+/).filter(Boolean);
+    const builtSetup = buildGuidedQueue(plan.alg);
+    learnSetupGuidedQueue = builtSetup.queue;
+    learnSetupHasSlice = builtSetup.hasSlice;
+    learnScrambleQueue = [];
+
+    if (manualMode) {
+      cube3d.setFacelets(learnStartDisplay);
+      learnPhase = 'EXECUTE';
+      renderLearnScrambleBar();
+      renderLearnAlgGuide();
+      learnLiveFeedback.textContent =
+        plan.kind === 'self'
+          ? `Self-Loop! Repeat ${cur.name} continuously — each execution sets up the next rep.`
+          : plan.kind === 'partner' && plan.setupCase
+          ? `Run ${plan.setupCase.name} above to set up ${cur.name}, then execute ${cur.name}!`
+          : `Apply the short setup above, then execute ${cur.name}.`;
+      return;
+    }
+
+    learnPhase = 'SCRAMBLE';
+    cube3d.setFacelets(getCurrentDisplayFacelets());
+    renderLearnScrambleBar();
+    renderLearnAlgGuide();
+    learnLiveFeedback.textContent =
+      plan.kind === 'partner' && plan.setupCase
+        ? `Smart Setup: Execute ${plan.setupCase.name} above to set up ${cur.name} (0 wasted moves!).`
+        : plan.kind === 'self'
+        ? `Run ${cur.name} once to enter Blind Recall.`
+        : `Execute the short F2L-preserving setup above.`;
+    return;
+  }
+
+  // Case 3: Cube is currently scrambled — align once via Kociemba (subsequent reps use Smart Alg Setup)
+  learnSetupPlan = null;
+  learnSetupTokens = [];
+  learnSetupGuidedQueue = [];
   learnPhase = 'SCRAMBLE';
   learnScrambleQueue = [];
   renderLearnScrambleBar();
+  renderLearnAlgGuide();
   learnLiveFeedback.textContent = solverReady
-    ? 'Computing short setup scramble...'
+    ? 'Aligning cube from scrambled state via Kociemba...'
     : 'Warming up Kociemba solver (~2s)...';
 
-  const fromState = manualMode ? SOLVED_FACELETS : hardwareFacelets;
-  const hwTransition = await requestChainedAlg(fromState, learnTargetHardware);
+  const hwTransition = await requestChainedAlg(hardwareFacelets, learnTargetHardware);
   if (token !== latestChainToken || activePage !== 'learn') return;
 
   const displayTransition = remapAlgForOrientation(hwTransition, orientation);
@@ -786,28 +933,22 @@ async function loadLearnCase() {
     .filter(Boolean)
     .map((m) => ({ move: m }));
 
-  if (manualMode) {
-    cube3d.setFacelets(learnStartDisplay);
-    learnPhase = 'EXECUTE';
-    renderLearnScrambleBar();
-    renderLearnAlgGuide();
-    learnLiveFeedback.textContent = 'Set up your cube using the moves above, watch the 3D demo, then execute the rep.';
-    return;
-  }
-
   cube3d.setFacelets(getCurrentDisplayFacelets());
   if (learnScrambleQueue.length === 0 && hardwareFacelets === learnTargetHardware) {
-    enterLearnExecutePhase();
+    enterLearnExecutePhase('TO_SOLVED');
   } else {
     const spec = ORIENTATION_SPECS[orientation];
-    learnLiveFeedback.textContent = `Hold ${spec.topColor} Top & Green Front, then follow the setup moves.`;
+    learnLiveFeedback.textContent = `Hold ${spec.topColor} Top & Green Front — after this rep, Smart Alg Setups take over!`;
     renderLearnScrambleBar();
   }
 }
 
-function enterLearnExecutePhase() {
+function enterLearnExecutePhase(selfGoal: 'TO_SOLVED' | 'TO_CASE' = 'TO_SOLVED') {
   learnPhase = 'EXECUTE';
+  learnSelfLoopGoal = selfGoal;
   learnScrambleQueue = [];
+  learnSetupTokens = [];
+  learnSetupGuidedQueue = [];
   learnRepStartedAt = 0;
   learnPeekedThisRep = false;
   learnPeekingNow = false;
@@ -819,7 +960,10 @@ function enterLearnExecutePhase() {
   triggerHaptic(20);
   renderLearnScrambleBar();
   renderLearnAlgGuide();
-  learnLiveFeedback.textContent = 'Case ready! Execute the algorithm smoothly.';
+  learnLiveFeedback.textContent =
+    selfGoal === 'TO_CASE'
+      ? `Self-Loop active! Execute ${cur.name} now — no scramble needed.`
+      : `Case ready! Execute ${cur.name} smoothly.`;
 }
 
 function completeLearnRep(execSec: number | null) {
@@ -835,7 +979,7 @@ function completeLearnRep(execSec: number | null) {
     showToast('Peek used — try that rep cleanly without peeking');
     learnAutoTimer = window.setTimeout(() => {
       void loadLearnCase();
-    }, 950);
+    }, 850);
     return;
   }
 
@@ -859,11 +1003,14 @@ function completeLearnRep(execSec: number | null) {
     learnLiveFeedback.textContent = `Mastered ${cur.name}! Click "Next Unlearned →" or keep drilling.`;
   } else {
     const timeTxt = execSec !== null ? ` in ${execSec.toFixed(2)}s` : '';
+    const isSelfLoop = learnSetupPlan?.kind === 'self';
     showToast(`Rep ${nextReps}/${learnTargetReps} complete${timeTxt}!`, true);
-    learnLiveFeedback.textContent = `Rep ${nextReps} clean${timeTxt}! Setting up next repetition...`;
+    learnLiveFeedback.textContent = isSelfLoop
+      ? `Rep ${nextReps} clean${timeTxt}! Keep looping ${cur.name}...`
+      : `Rep ${nextReps} clean${timeTxt}! Loading next smart setup...`;
     learnAutoTimer = window.setTimeout(() => {
       void loadLearnCase();
-    }, 900);
+    }, isSelfLoop ? 520 : 800);
   }
 }
 
@@ -873,6 +1020,33 @@ function handleLearnMove(displayMove: string, hardwareMove: string) {
   cube3d.animateMove(displayMove, getCurrentDisplayFacelets());
 
   if (learnPhase === 'SCRAMBLE') {
+    // Smart Alg Setup tracking (Partner Alg / Self-Loop Blind Setup / Clean Inverse)
+    if (learnSetupPlan && learnSetupTokens.length > 0) {
+      if (!learnSetupHasSlice) {
+        const adv = advanceGuidedQueue(learnSetupGuidedQueue, displayMove);
+        learnSetupGuidedQueue = adv.nextQueue;
+        if (adv.wasWrong) {
+          soundFX.playWrongMove();
+          triggerHaptic([24, 28, 24]);
+          const recCount = learnSetupGuidedQueue.filter((q) => q.isRecovery).length;
+          if (recCount >= 5 && solverReady) {
+            learnLiveFeedback.textContent = 'Off-track during setup — recovering via Kociemba...';
+            void loadLearnCase(true);
+            return;
+          }
+        }
+      }
+
+      // Check exact target case pattern (instant Ready on final move!)
+      if (matchesTargetPattern(hardwareFacelets, orientation, learnMode, learnSetupPlan.targetSig)) {
+        enterLearnExecutePhase('TO_SOLVED');
+        return;
+      }
+      renderLearnScrambleBar();
+      return;
+    }
+
+    // Standard Kociemba scramble tracking
     const prevRec = learnScrambleQueue.filter((q) => q.isRecovery).length;
     learnScrambleQueue = advanceScrambleQueue(learnScrambleQueue, displayMove);
     const nextRec = learnScrambleQueue.filter((q) => q.isRecovery).length;
@@ -880,12 +1054,12 @@ function handleLearnMove(displayMove: string, hardwareMove: string) {
       soundFX.playWrongMove();
       triggerHaptic([24, 28, 24]);
       if (nextRec >= 5 && solverReady) {
-        void loadLearnCase();
+        void loadLearnCase(true);
         return;
       }
     }
     if (learnScrambleQueue.length === 0 || hardwareFacelets === learnTargetHardware) {
-      enterLearnExecutePhase();
+      enterLearnExecutePhase('TO_SOLVED');
     } else {
       renderLearnScrambleBar();
     }
@@ -909,11 +1083,15 @@ function handleLearnMove(displayMove: string, hardwareMove: string) {
       renderLearnAlgGuide();
     }
 
-    // Check solved across all 24 orientations so wide/rotation endings (x/y/r/f) always register cleanly
-    const allOrientations = getOrientedFacelets(hardwareFacelets, orientation, true);
-    const solved = allOrientations.some((f) => checkGoal(f, learnMode, { strictAUF: false }));
+    let repDone = false;
+    if (learnSelfLoopGoal === 'TO_CASE' && learnSetupPlan) {
+      repDone = matchesTargetPattern(hardwareFacelets, orientation, learnMode, learnSetupPlan.targetSig);
+    } else {
+      const allOrientations = getOrientedFacelets(hardwareFacelets, orientation, true);
+      repDone = allOrientations.some((f) => checkGoal(f, learnMode, { strictAUF: false }));
+    }
 
-    if (solved) {
+    if (repDone) {
       const execSec = Math.max(0.05, (performance.now() - learnRepStartedAt) / 1000);
       learnPhase = 'SCRAMBLE';
       completeLearnRep(execSec);
@@ -1195,6 +1373,10 @@ function enterReadyPhase(message: string) {
   cancelAnimationFrame(rafId);
   resetSolveTelemetry();
   scrambleQueue = [];
+  trainSmartPlan = null;
+  trainSmartTokens = [];
+  trainSmartGuidedQueue = [];
+  trainSmartSetupBar.classList.add('hidden');
   readyAt = performance.now();
   startDisplayFacelets = getCurrentDisplayFacelets();
   setPhase('READY');
@@ -1207,9 +1389,27 @@ function enterReadyPhase(message: string) {
 
 function renderScrambleBar() {
   if (!manualMode && (phase === 'READY' || phase === 'SOLVING' || phase === 'SOLVED')) {
+    trainSmartSetupBar.classList.add('hidden');
     scrambleBar.innerHTML = `<span class="mv done">Scramble Ready — Solve ${mode.toUpperCase()}!</span>`;
     return;
   }
+
+  // Smart Alg Setup in Train Mode (Self-Loop / Partner Alg / Clean Inverse)
+  if (trainSmartPlan && trainSmartTokens.length > 0) {
+    trainSmartSetupBar.classList.remove('hidden');
+    trainSmartSetupBar.classList.toggle('self-loop', trainSmartPlan.kind === 'self');
+    trainSmartSetupLabel.textContent =
+      trainSmartPlan.kind === 'self'
+        ? `♻ Smart Setup (Self-Loop): Execute ${trainSmartPlan.setupCase?.name ?? currentCaseName}`
+        : trainSmartPlan.kind === 'partner' && trainSmartPlan.setupCase
+        ? `⚡ Smart Setup via Partner Alg: ${trainSmartPlan.setupCase.name} (${trainSmartPlan.setupCase.stm} STM)`
+        : `⚡ Clean F2L-Preserving Inverse Setup`;
+    renderGuidedSetupTokens(scrambleBar, trainSmartTokens, trainSmartGuidedQueue, trainSmartHasSlice);
+    return;
+  }
+
+  trainSmartSetupBar.classList.add('hidden');
+
   if (scrambleQueue.length === 0) {
     scrambleBar.innerHTML = `<span class="mv">Computing ~18-move scramble...</span>`;
     return;
@@ -1229,7 +1429,7 @@ function renderScrambleBar() {
   }
 }
 
-async function rechainCurrentTarget() {
+async function rechainCurrentTarget(forceKociemba = false) {
   const token = ++latestChainToken;
   if (autoNextTimer) {
     clearTimeout(autoNextTimer);
@@ -1241,6 +1441,56 @@ async function rechainCurrentTarget() {
   masteryLocked = false;
   diagnosticCard.classList.add('hidden');
   setPhase('SCRAMBLE');
+
+  // Smart Alg-to-Alg Setup for OLL / PLL / ZBLS / ZBLL when cube is in a solved-goal state (or Manual Mode)
+  const curMode = mode;
+  if (
+    !forceKociemba &&
+    smartAlgSetup &&
+    curMode !== 'cross' &&
+    curMode !== 'xcross' &&
+    currentTrainCase &&
+    (manualMode || isGoalSolvedForSetup(hardwareFacelets, orientation, curMode))
+  ) {
+    const plan = getSmartSetupPlan(curMode, currentTrainCase, handStyle, masteryMap);
+    trainSmartPlan = plan;
+    trainSmartTokens = plan.alg.trim().split(/\s+/).filter(Boolean);
+    const built = buildGuidedQueue(plan.alg);
+    trainSmartGuidedQueue = built.queue;
+    trainSmartHasSlice = built.hasSlice;
+    scrambleQueue = [];
+
+    if (manualMode) {
+      const targetDisplay = getOrientedFacelets(targetHardwareFacelets, orientation, false)[0];
+      startDisplayFacelets = targetDisplay;
+      if (activePage === 'train') cube3d.setFacelets(targetDisplay);
+      readyAt = performance.now();
+      setPhase('READY');
+      renderScrambleBar();
+      liveAlgEl.textContent = 'Apply the smart algorithm setup above, then hold Spacebar or the pad below.';
+      return;
+    }
+
+    if (matchesTargetPattern(hardwareFacelets, orientation, curMode, plan.targetSig)) {
+      enterReadyPhase('Target reached! Make your first turn to start timer.');
+      return;
+    }
+
+    renderScrambleBar();
+    liveAlgEl.textContent =
+      plan.kind === 'self'
+        ? `Self-Loop: Execute ${currentCaseName} once to set it up cleanly!`
+        : plan.kind === 'partner' && plan.setupCase
+        ? `Smart Setup: Execute ${plan.setupCase.name} to set up ${currentCaseName} without breaking F2L.`
+        : `Execute the clean inverse setup above.`;
+    return;
+  }
+
+  // Standard Kociemba Transition Scramble
+  trainSmartPlan = null;
+  trainSmartTokens = [];
+  trainSmartGuidedQueue = [];
+  trainSmartSetupBar.classList.add('hidden');
 
   getOrientedFacelets(targetHardwareFacelets, orientation, false);
 
@@ -1299,6 +1549,7 @@ async function prepareNextCase(forcedCase?: TrainerCase) {
   currentAlt = '';
   currentHintMeta = '';
   currentOptimalSolutions = [];
+  currentTrainCase = null;
 
   if (mode === 'cross') {
     caseNameEl.textContent = `Finding exact ${crossDepth}-move Cross...`;
@@ -1329,6 +1580,7 @@ async function prepareNextCase(forcedCase?: TrainerCase) {
     const picked = forcedCase
       ? getStyledCase(forcedCase, handStyle)
       : pickSmartCase(pool, history, currentCaseId, smartSRS);
+    currentTrainCase = picked;
     const preAuf = mode === 'zbls' ? '' : ['', 'U', "U'", 'U2'][Math.floor(Math.random() * 4)];
     currentSetupFromSolved = preAuf ? `${picked.setup} ${preAuf}` : picked.setup;
     currentCaseId = picked.id;
@@ -1511,6 +1763,31 @@ function handleMove(displayMove: string, hardwareMove: string, rawPacket?: MoveP
   cube3d.animateMove(displayMove, getCurrentDisplayFacelets());
 
   if (phase === 'SCRAMBLE') {
+    const curMode = mode;
+    if (trainSmartPlan && curMode !== 'cross' && curMode !== 'xcross') {
+      if (!trainSmartHasSlice) {
+        const adv = advanceGuidedQueue(trainSmartGuidedQueue, displayMove);
+        trainSmartGuidedQueue = adv.nextQueue;
+        if (adv.wasWrong) {
+          soundFX.playWrongMove();
+          triggerHaptic([24, 28, 24]);
+          const recCount = trainSmartGuidedQueue.filter((q) => q.isRecovery).length;
+          if (recCount >= 5 && solverReady) {
+            liveAlgEl.textContent = 'Off-track during smart setup — switching to Kociemba recovery...';
+            void rechainCurrentTarget(true);
+            return;
+          }
+        }
+      }
+
+      if (matchesTargetPattern(hardwareFacelets, orientation, curMode, trainSmartPlan.targetSig)) {
+        enterReadyPhase('Target reached! Make your first turn to start timer.');
+        return;
+      }
+      renderScrambleBar();
+      return;
+    }
+
     const prevRecovery = scrambleQueue.filter((q) => q.isRecovery).length;
     scrambleQueue = advanceScrambleQueue(scrambleQueue, displayMove);
     const nextRecovery = scrambleQueue.filter((q) => q.isRecovery).length;
@@ -1520,7 +1797,7 @@ function handleMove(displayMove: string, hardwareMove: string, rawPacket?: MoveP
       triggerHaptic([24, 28, 24]);
       if (nextRecovery >= 5 && solverReady) {
         liveAlgEl.textContent = 'Off-track detected — auto-computing shorter path...';
-        void rechainCurrentTarget();
+        void rechainCurrentTarget(true);
         return;
       }
     }
@@ -1553,7 +1830,6 @@ function handleMove(displayMove: string, hardwareMove: string, rawPacket?: MoveP
     liveAlgEl.textContent = solveMoves.join(' ');
 
     const isCrossLike = mode === 'cross' || mode === 'xcross';
-    // For LL/ZBLS modes, check all 24 orientations so wide/rotation endings always register as solved
     const candidates = getOrientedFacelets(hardwareFacelets, orientation, isCrossLike ? colorNeutral : true);
     const solved = candidates.some((f) => checkGoal(f, mode, { targetSlot, strictAUF }));
 
@@ -1609,10 +1885,10 @@ function handleMove(displayMove: string, hardwareMove: string, rawPacket?: MoveP
         liveAlgEl.textContent = 'Review the optimal solution(s) above, then retry this exact scramble.';
         showToast(`Sub-optimal (${solveMoves.length}m vs ${activeDepth}m) — Retry required`);
       } else if (autoChain) {
-        liveAlgEl.textContent = 'Solved! Chaining next scramble...';
+        liveAlgEl.textContent = 'Solved! Chaining next setup...';
         autoNextTimer = window.setTimeout(() => {
           void prepareNextCase();
-        }, 1050);
+        }, 950);
       }
     }
   }
@@ -1720,6 +1996,7 @@ function hydrateControlsFromSettings() {
 
   gyroToggle.checked = settings.gyro;
   cube3d.setGyroEnabled(settings.gyro);
+  smartSetupToggle.checked = smartAlgSetup;
   autoNextToggle.checked = autoChain;
   srsToggle.checked = smartSRS;
   soundToggle.checked = soundFX.enabled;
@@ -1834,9 +2111,15 @@ document.getElementById('learn-next-unseen-btn')!.addEventListener('click', () =
   showToast(`All ${learnMode.toUpperCase()} cases mastered!`, true);
 });
 
+learnSwitchPartnerBtn.addEventListener('click', () => {
+  const partnerId = learnSetupPlan?.setupCase?.id;
+  if (!partnerId) return;
+  openLearnDojo(learnMode, partnerId);
+});
+
 document.getElementById('learn-demo-slow-btn')!.addEventListener('click', () => void playLearnDemo(560));
 document.getElementById('learn-demo-fast-btn')!.addEventListener('click', () => void playLearnDemo(210));
-document.getElementById('learn-rechain-btn')!.addEventListener('click', () => void loadLearnCase());
+document.getElementById('learn-rechain-btn')!.addEventListener('click', () => void loadLearnCase(true));
 
 learnPeekBtn.addEventListener('click', () => {
   learnPeekedThisRep = true;
@@ -1919,11 +2202,12 @@ document.getElementById('zen-btn')!.addEventListener('click', () => {
 });
 
 // Train Controls
-document.getElementById('rechain-btn')!.addEventListener('click', () => void rechainCurrentTarget());
+document.getElementById('rechain-btn')!.addEventListener('click', () => void rechainCurrentTarget(true));
+document.getElementById('train-force-kociemba-btn')!.addEventListener('click', () => void rechainCurrentTarget(true));
 document.getElementById('next-case-btn')!.addEventListener('click', () => void prepareNextCase());
 document.getElementById('hint-btn')!.addEventListener('click', () => hintBar.classList.toggle('hidden'));
 
-document.getElementById('diag-retry-btn')!.addEventListener('click', () => void rechainCurrentTarget());
+document.getElementById('diag-retry-btn')!.addEventListener('click', () => void rechainCurrentTarget(true));
 document.getElementById('diag-skip-btn')!.addEventListener('click', () => {
   masteryLocked = false;
   diagnosticCard.classList.add('hidden');
@@ -2140,6 +2424,12 @@ dailyGoalSelect.addEventListener('change', () => {
   renderEngagementBadges();
 });
 gyroToggle.addEventListener('change', () => { cube3d.setGyroEnabled(gyroToggle.checked); persistSettings(); });
+smartSetupToggle.addEventListener('change', () => {
+  smartAlgSetup = smartSetupToggle.checked;
+  persistSettings();
+  if (activePage === 'learn') void loadLearnCase();
+  else void rechainCurrentTarget();
+});
 autoNextToggle.addEventListener('change', () => { autoChain = autoNextToggle.checked; persistSettings(); });
 srsToggle.addEventListener('change', () => { smartSRS = srsToggle.checked; persistSettings(); });
 soundToggle.addEventListener('change', () => { soundFX.enabled = soundToggle.checked; persistSettings(); });
@@ -2247,7 +2537,7 @@ window.addEventListener('keydown', (e) => {
 
   if (e.code === 'Space') {
     e.preventDefault();
-    if (masteryLocked) void rechainCurrentTarget();
+    if (masteryLocked) void rechainCurrentTarget(true);
     else void prepareNextCase();
   }
 });

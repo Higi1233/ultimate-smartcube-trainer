@@ -1079,3 +1079,38 @@ button.active-pill {
   #learn-case-select { width: 100%; min-width: 100%; order: -1; }
   .alg-tok { font-size: 1rem; }
 }
+
+/* =========================================================
+   PATCH 4: SMART ALG-TO-ALG SETUP & SELF-LOOP BANNER STYLES
+   ========================================================= */
+.smart-setup-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  background: rgba(52, 211, 153, 0.1);
+  border: 1px solid rgba(52, 211, 153, 0.32);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--emerald);
+}
+.smart-setup-banner.self-loop {
+  background: rgba(34, 211, 238, 0.12);
+  border-color: rgba(34, 211, 238, 0.38);
+  color: var(--cyan);
+}
+.learn-setup-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.mv.smart-done {
+  background: rgba(52, 211, 153, 0.14);
+  color: var(--emerald);
+  opacity: 0.65;
+}
