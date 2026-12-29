@@ -2,6 +2,12 @@
 import type { GanCubeConnection, GanCubeEvent } from 'gan-web-bluetooth';
 import { connectGanI4, isWebBluetoothSupported } from './cube/ganConnection';
 import { computeSolveTelemetry, renderSplitTimelineHTML, type RawTurnSample } from './cube/telemetry';
+import {
+  CfopSessionTracker,
+  GyroRotationTracker,
+  renderCfopBreakdownHTML,
+  type CfopStageSplit,
+} from './cube/cfopTracker';
 import { checkGoal, type TrainerMode } from './cube/goalDetectors';
 import {
   advanceScrambleQueue,
@@ -132,18 +138,21 @@ let trainSmartGuidedQueue: GuidedStep[] = [];
 let trainSmartHasSlice = false;
 
 const selectedSubsets: Record<AlgMode, Set<string>> = {
+  f2l: new Set(),
   zbls: new Set(),
   oll: new Set(),
   pll: new Set(),
   zbll: new Set(),
 };
 const active2LookPreset: Record<AlgMode, boolean> = {
+  f2l: false,
   zbls: false,
   oll: false,
   pll: false,
   zbll: false,
 };
 const activeLearnedOnly: Record<AlgMode, boolean> = {
+  f2l: false,
   zbls: false,
   oll: false,
   pll: false,
@@ -186,6 +195,10 @@ let solverReady = false;
 let chainReqId = 0;
 let latestChainToken = 0;
 const pendingChains = new Map<number, (alg: string) => void>();
+const pendingFull = new Map<number, (targetFacelets: string) => void>();
+const cfopTracker = new CfopSessionTracker();
+const gyroRotTracker = new GyroRotationTracker();
+let lastBottleneckMode: TrainerMode = 'f2l';
 const pendingCross = new Map<number, (res: { depth: number; setupFromSolved: string; optimalSolutions: string[] }) => void>();
 const pendingXCross = new Map<number, (res: { slot: 'FR' | 'FL' | 'BR' | 'BL'; depth: number; setupFromSolved: string; optimalSolutions: string[] }) => void>();
 
@@ -230,6 +243,14 @@ const blindOverlay = document.getElementById('blind-overlay')!;
 const telemetryCard = document.getElementById('telemetry-card')!;
 const telemetrySummary = document.getElementById('telemetry-summary')!;
 const telemetryTimeline = document.getElementById('telemetry-timeline')!;
+const cfopCard = document.getElementById('cfop-card')!;
+const cfopRotPill = document.getElementById('cfop-rot-pill')!;
+const cfopBottleneckLine = document.getElementById('cfop-bottleneck-line')!;
+const cfopDrillBtn = document.getElementById('cfop-drill-btn') as HTMLButtonElement;
+const cfopBreakdownMount = document.getElementById('cfop-breakdown-mount')!;
+const statsCfopCard = document.getElementById('stats-cfop-card')!;
+const statsCfopMount = document.getElementById('stats-cfop-mount')!;
+const statsCfopSub = document.getElementById('stats-cfop-sub')!;
 
 const xcrossBar = document.getElementById('xcross-bar')!;
 const slotCtxGroup = document.getElementById('slot-ctx-group')!;
@@ -512,7 +533,7 @@ function renderHomeDashboard() {
   document.getElementById('home-total-solves')!.textContent = String(history.length);
 
   const homeLearnPills = document.getElementById('home-learn-pills')!;
-  const algModes: AlgMode[] = ['oll', 'pll', 'zbls', 'zbll'];
+  const algModes: AlgMode[] = ['f2l', 'oll', 'pll', 'zbls', 'zbll'];
   homeLearnPills.innerHTML = algModes
     .map((m) => {
       const sum = getSetMasterySummary(masteryMap, m);
@@ -521,7 +542,9 @@ function renderHomeDashboard() {
     .join('');
 
   const cards: { id: TrainerMode; title: string; tag: string; desc: string; scope: string }[] = [
+    { id: 'full', title: '3×3 Full CFOP', tag: 'Auto-Splits', desc: 'Random-state WCA solves with automatic Cross, F2L 1–4, OLL & PLL splits + bottleneck diagnosis.', scope: '7-Stage HUD' },
     { id: 'cross', title: 'Cross Trainer', tag: 'Beginner · 1–8m', desc: 'Exact optimal 1–8 move Cross drills with blindfold inspection and strict retry gate.', scope: 'Exact IDA*' },
+    { id: 'f2l', title: 'F2L Trainer', tag: '41 Cases · Rotations', desc: 'All 41 rotationless-first F2L cases with Gyro y-rotation counter and Smart Alg Setups.', scope: `${CASE_BANK.f2l.length} Cases` },
     { id: 'xcross', title: 'XCross Trainer', tag: '1–8 Moves', desc: 'Progressive overload cross + 1st F2L slot targeting with exact optimal diagnostics.', scope: 'Exact IDA*' },
     { id: 'zbls', title: 'ZBLS Trainer', tag: 'Last Slot + EO', desc: 'Solve final F2L pair while orienting all four last-layer edges smoothly.', scope: `${CASE_BANK.zbls.length} Cases` },
     { id: 'oll', title: 'OLL Trainer', tag: '2-Look & Full', desc: 'Beginner 2-Look OLL preset plus all 57 fingertrick-ranked OLL algorithms.', scope: `${CASE_BANK.oll.length} Cases` },
@@ -1190,6 +1213,38 @@ function renderStatsPage() {
   const modeRecords = history.filter((r) => r.mode === statsMode);
   trendChartMount.innerHTML = renderTrendChartSVG(modeRecords);
 
+  if (statsMode === 'full') {
+    const withSplits = modeRecords.filter((r) => r.cfopSplits && r.cfopSplits.length === 7);
+    if (withSplits.length > 0) {
+      const avgStages: CfopStageSplit[] = withSplits[0].cfopSplits!.map((tpl, idx) => {
+        const n = withSplits.length;
+        const totalSec = withSplits.reduce((a, r) => a + r.cfopSplits![idx].totalSec, 0) / n;
+        const recogSec = withSplits.reduce((a, r) => a + r.cfopSplits![idx].recogSec, 0) / n;
+        const execSec = withSplits.reduce((a, r) => a + r.cfopSplits![idx].execSec, 0) / n;
+        const moves = Math.round(withSplits.reduce((a, r) => a + r.cfopSplits![idx].moves, 0) / n);
+        return {
+          key: tpl.key,
+          label: tpl.label,
+          totalSec,
+          recogSec,
+          execSec,
+          moves,
+          tps: totalSec > 0 ? moves / totalSec : 0,
+        };
+      });
+      const avgRot = (
+        withSplits.reduce((a, r) => a + (r.rotations ?? 0), 0) / withSplits.length
+      ).toFixed(1);
+      statsCfopSub.textContent = `Average across ${withSplits.length} smart-cube solves · Avg ${avgRot} y-rotations`;
+      statsCfopMount.innerHTML = renderCfopBreakdownHTML(avgStages, false);
+      statsCfopCard.classList.remove('hidden');
+    } else {
+      statsCfopCard.classList.add('hidden');
+    }
+  } else {
+    statsCfopCard.classList.add('hidden');
+  }
+
   if (modeRecords.length === 0) {
     historyList.innerHTML = `<p class="empty">Complete a ${statsMode.toUpperCase()} solve in the Train arena to populate analytics.</p>`;
     return;
@@ -1199,18 +1254,27 @@ function renderStatsPage() {
     .slice(0, 60)
     .map((r) => {
       const isCrossLike = r.mode === 'cross' || r.mode === 'xcross';
+      const isInspMode = isCrossLike || r.mode === 'full';
       const optMark = isCrossLike && r.targetDepth && r.moves.length > 0 && r.moves.length <= r.targetDepth ? ' ✓' : '';
+      const rotMeta = typeof r.rotations === 'number' && (r.mode === 'full' || r.mode === 'f2l')
+        ? ` · ${r.rotations} rot`
+        : '';
       const preLine =
         r.moves.length === 0
           ? `Manual Timer Solve`
-          : isCrossLike
-          ? `Insp ${r.preSec.toFixed(2)}s · ${r.moves.length}m HTM${optMark} (${r.tps.toFixed(2)} TPS)`
-          : `Recog ${r.preSec.toFixed(2)}s · Exec ${r.execSec.toFixed(2)}s · ${r.moves.length}m (${r.tps.toFixed(2)} TPS)`;
-      const refLabel = isCrossLike ? 'Optimal' : 'Best';
+          : isInspMode
+          ? `Insp ${r.preSec.toFixed(2)}s · ${r.moves.length}m HTM${optMark}${rotMeta} (${r.tps.toFixed(2)} TPS)`
+          : `Recog ${r.preSec.toFixed(2)}s · Exec ${r.execSec.toFixed(2)}s · ${r.moves.length}m${rotMeta} (${r.tps.toFixed(2)} TPS)`;
+      const refLabel = isCrossLike ? 'Optimal' : r.mode === 'full' ? 'Scramble' : 'Best';
       const pauseTag = r.pauses > 0 ? `<span class="pause-tag">${r.pauses} stall${r.pauses > 1 ? 's' : ''} >300ms</span>` : '';
       const rhythmTag = typeof r.rhythmScore === 'number' ? `<span class="rhythm-tag">♩ ${r.rhythmScore}%</span>` : '';
       const penBadge = r.inspPenalty ? `<span class="penalty-badge">${r.inspPenalty}</span>` : '';
-      const compactBar = r.moveSplits && r.moveSplits.length > 1 ? renderSplitTimelineHTML(r.moveSplits, true) : '';
+      const compactBar =
+        r.cfopSplits && r.cfopSplits.length > 0
+          ? renderCfopBreakdownHTML(r.cfopSplits, true)
+          : r.moveSplits && r.moveSplits.length > 1
+          ? renderSplitTimelineHTML(r.moveSplits, true)
+          : '';
       const replayBtn =
         r.moves.length > 0
           ? `<button class="ghost sm" data-replay-id="${r.id}">▶ Replay 3D</button>`
@@ -1239,7 +1303,14 @@ function renderStatsPage() {
 function renderSubsetBar() {
   const curMode = mode;
   if (mRecogLabel) {
-    mRecogLabel.textContent = curMode === 'cross' || curMode === 'xcross' ? 'Insp' : 'Recog';
+    mRecogLabel.textContent = curMode === 'full' || curMode === 'cross' || curMode === 'xcross' ? 'Insp' : 'Recog';
+  }
+
+  if (curMode === 'full') {
+    xcrossBar.classList.add('hidden');
+    subsetBar.classList.add('hidden');
+    trainLearnBtn.classList.add('hidden');
+    return;
   }
 
   if (curMode === 'cross' || curMode === 'xcross') {
@@ -1317,6 +1388,14 @@ function remapAlgForOrientation(alg: string, orient: OrientationMode): string {
     .join(' ');
 }
 
+function requestFullScramble(): Promise<string> {
+  return new Promise((resolve) => {
+    const id = ++chainReqId;
+    pendingFull.set(id, resolve);
+    solverWorker.postMessage({ type: 'GEN_FULL', id });
+  });
+}
+
 function requestExactCross(depth: number): Promise<{ depth: number; setupFromSolved: string; optimalSolutions: string[] }> {
   return new Promise((resolve) => {
     const id = ++chainReqId;
@@ -1357,6 +1436,12 @@ solverWorker.onmessage = (e: MessageEvent) => {
       if (activePage === 'learn') void loadLearnCase();
       else if (phase === 'SCRAMBLE') void rechainCurrentTarget();
     }
+  } else if (msg.type === 'FULL_RESULT') {
+    const cb = pendingFull.get(msg.id);
+    if (cb) {
+      pendingFull.delete(msg.id);
+      cb(msg.targetFacelets);
+    }
   } else if (msg.type === 'CROSS_RESULT') {
     const cb = pendingCross.get(msg.id);
     if (cb) {
@@ -1388,7 +1473,7 @@ solverWorker.postMessage({ type: 'INIT' });
 
 function setPhase(next: Phase) {
   phase = next;
-  const isCrossLike = mode === 'cross' || mode === 'xcross';
+  const isCrossLike = mode === 'full' || mode === 'cross' || mode === 'xcross';
   phasePill.textContent =
     manualMode && next === 'READY'
       ? 'MANUAL READY'
@@ -1452,6 +1537,9 @@ function resetSolveTelemetry() {
   timerDisplay.textContent = '0.00';
   timerDisplay.classList.remove('insp-warn', 'insp-danger');
   telemetryCard.classList.add('hidden');
+  cfopCard.classList.add('hidden');
+  cfopTracker.reset();
+  gyroRotTracker.reset();
   mRecog.textContent = '—';
   mExec.textContent = '—';
   mMoves.textContent = '0';
@@ -1536,6 +1624,7 @@ async function rechainCurrentTarget(forceKociemba = false) {
   if (
     !forceKociemba &&
     smartAlgSetup &&
+    curMode !== 'full' &&
     curMode !== 'cross' &&
     curMode !== 'xcross' &&
     currentTrainCase &&
@@ -1644,7 +1733,15 @@ async function prepareNextCase(forcedCase?: TrainerCase) {
   currentOptimalSolutions = [];
   currentTrainCase = null;
 
-  if (mode === 'cross') {
+  if (mode === 'full') {
+    caseNameEl.textContent = 'Generating WCA 3×3 Scramble...';
+    targetHardwareFacelets = await requestFullScramble();
+    currentSetupFromSolved = '';
+    currentCaseId = 'full-3x3';
+    currentCaseName = 'Full 3×3 CFOP Solve';
+    currentHint = 'Auto-tracks Cross → F2L 1–4 → OLL → PLL + y-rotations';
+    groupLabel = `3×3 FULL CFOP · ${colorNeutral ? 'COLOR NEUTRAL' : spec.bottomColor.toUpperCase() + ' CROSS'}`;
+  } else if (mode === 'cross') {
     caseNameEl.textContent = `Finding exact ${crossDepth}-move Cross...`;
     const gen = await requestExactCross(crossDepth);
     currentSetupFromSolved = gen.setupFromSolved;
@@ -1674,7 +1771,7 @@ async function prepareNextCase(forcedCase?: TrainerCase) {
       ? getStyledCase(forcedCase, handStyle)
       : pickSmartCase(pool, history, currentCaseId, smartSRS);
     currentTrainCase = picked;
-    const preAuf = mode === 'zbls' ? '' : ['', 'U', "U'", 'U2'][Math.floor(Math.random() * 4)];
+    const preAuf = mode === 'zbls' || mode === 'f2l' ? '' : ['', 'U', "U'", 'U2'][Math.floor(Math.random() * 4)];
     currentSetupFromSolved = preAuf ? `${picked.setup} ${preAuf}` : picked.setup;
     currentCaseId = picked.id;
     currentCaseName = picked.name;
@@ -1684,12 +1781,14 @@ async function prepareNextCase(forcedCase?: TrainerCase) {
     groupLabel = `${mode.toUpperCase()} · ${picked.group}`;
   }
 
-  targetHardwareFacelets = targetHardwareFromUserAlg(currentSetupFromSolved, orientation);
+  if (mode !== 'full') {
+    targetHardwareFacelets = targetHardwareFromUserAlg(currentSetupFromSolved, orientation);
+  }
 
   caseGroupEl.textContent = groupLabel;
   caseNameEl.textContent = currentCaseName;
   const isCrossLike = mode === 'cross' || mode === 'xcross';
-  const refPrefix = isCrossLike ? 'Optimal:' : `Best (${handStyle}):`;
+  const refPrefix = mode === 'full' ? 'Info:' : isCrossLike ? 'Optimal:' : `Best (${handStyle}):`;
   hintBar.innerHTML = `
     <div><strong>${refPrefix}</strong> ${currentHint}${currentHintMeta ? `<span class="ergo-badge">${currentHintMeta}</span>` : ''}</div>
     ${currentAlt ? `<div class="alt-line"><strong>Alt:</strong> ${currentAlt}</div>` : ''}
@@ -1835,7 +1934,7 @@ function handleMove(displayMove: string, hardwareMove: string, rawPacket?: MoveP
 
   if (phase === 'SCRAMBLE') {
     const curMode = mode;
-    if (trainSmartPlan && curMode !== 'cross' && curMode !== 'xcross') {
+    if (trainSmartPlan && curMode !== 'full' && curMode !== 'cross' && curMode !== 'xcross') {
       if (!trainSmartHasSlice) {
         const adv = advanceGuidedQueue(trainSmartGuidedQueue, displayMove);
         trainSmartGuidedQueue = adv.nextQueue;
@@ -1888,6 +1987,8 @@ function handleMove(displayMove: string, hardwareMove: string, rawPacket?: MoveP
     firstMoveAt = now;
     const preSec = (firstMoveAt - readyAt) / 1000;
     mRecog.textContent = `${preSec.toFixed(2)}s`;
+    if (mode === 'full') cfopTracker.start(firstMoveAt);
+    if (mode === 'full' || mode === 'f2l') gyroRotTracker.start();
     setPhase('SOLVING');
     tickTimer();
   }
@@ -1901,7 +2002,12 @@ function handleMove(displayMove: string, hardwareMove: string, rawPacket?: MoveP
       ? 'Blind Execute active — trust your inspection plan...'
       : solveMoves.join(' ');
 
+    if (mode === 'full') {
+      cfopTracker.onTurn(hardwareFacelets, orientation, colorNeutral, displayMove, now);
+    }
+
     const isCrossLike = mode === 'cross' || mode === 'xcross';
+    const isInspMode = isCrossLike || mode === 'full';
     const candidates = getOrientedFacelets(hardwareFacelets, orientation, isCrossLike ? colorNeutral : true);
     const solved = candidates.some((f) => checkGoal(f, mode, { targetSlot, strictAUF }));
 
@@ -1924,7 +2030,9 @@ function handleMove(displayMove: string, hardwareMove: string, rawPacket?: MoveP
           ? '+2'
           : undefined
         : undefined;
-      const headlineSec = isCrossLike ? execSec : preSec + execSec;
+      const headlineSec = isInspMode ? execSec : preSec + execSec;
+      const rotations = mode === 'full' || mode === 'f2l' ? gyroRotTracker.stop() : undefined;
+      let cfopSplits: CfopStageSplit[] | undefined;
 
       timerDisplay.textContent = inspPenalty ? `${execSec.toFixed(2)} (${inspPenalty})` : execSec.toFixed(2);
       mExec.textContent = `${execSec.toFixed(2)}s`;
@@ -1934,8 +2042,24 @@ function handleMove(displayMove: string, hardwareMove: string, rawPacket?: MoveP
       soundFX.playSolved();
       triggerHaptic([18, 35, 32]);
 
+      if (mode === 'full') {
+        const cfop = cfopTracker.finalize(rotations ?? 0);
+        cfopSplits = cfop.stages;
+        lastBottleneckMode = cfop.bottleneckMode;
+        cfopRotPill.textContent =
+          cfop.rotations === 0 ? '0 y-rotations ✓' : `${cfop.rotations} y-rotation${cfop.rotations > 1 ? 's' : ''}`;
+        cfopRotPill.classList.toggle('warn', cfop.rotations > 3);
+        cfopBottleneckLine.textContent = `Biggest Bottleneck: ${cfop.bottleneckLabel} — ${cfop.bottleneckDetail}`;
+        cfopDrillBtn.textContent = `Drill ${cfop.bottleneckLabel} →`;
+        cfopBreakdownMount.innerHTML = renderCfopBreakdownHTML(cfop.stages, false);
+        cfopCard.classList.remove('hidden');
+      }
+
       // Display live Move-by-Move Split Timeline & Regrip Diagnostics
       const summaryParts = [tel.bottleneckText];
+      if (mode === 'f2l' && typeof rotations === 'number') {
+        summaryParts.unshift(rotations === 0 ? 'Rotationless ✓' : `${rotations} y-rot`);
+      }
       if (tel.rhythmScore !== null) summaryParts.unshift(`Rhythm ${tel.rhythmScore}% @ ${metronomeBpm} BPM`);
       if (inspPenalty) summaryParts.unshift(`WCA ${inspPenalty}`);
       telemetrySummary.textContent = summaryParts.join(' · ');
@@ -1954,12 +2078,14 @@ function handleMove(displayMove: string, hardwareMove: string, rawPacket?: MoveP
         moves: [...solveMoves],
         tps,
         pauses: tel.pauses,
-        refAlg: currentHint,
+        refAlg: mode === 'full' ? `${solveMoves.length}m CFOP` : currentHint,
         targetDepth: isCrossLike ? activeDepth : undefined,
         startDisplayFacelets,
         moveSplits: tel.splits,
         rhythmScore: tel.rhythmScore,
         inspPenalty,
+        cfopSplits,
+        rotations,
       });
 
       if (isCrossLike && solveMoves.length > activeDepth) {
@@ -2000,6 +2126,9 @@ function onCubeEvent(event: GanCubeEvent) {
     }
   } else if (event.type === 'GYRO') {
     cube3d.applyGyroQuaternion(event.quaternion);
+    if (activePage === 'train' && phase === 'SOLVING') {
+      gyroRotTracker.feed(event.quaternion);
+    }
   } else if (event.type === 'FACELETS') {
     if (performance.now() < resetIgnoreUntil) return;
     const changed = event.facelets !== hardwareFacelets;
@@ -2143,8 +2272,15 @@ document.getElementById('home-learn-pills')!.addEventListener('click', (e) => {
 document.getElementById('lib-open-dojo-btn')!.addEventListener('click', () => openLearnDojo(libMode));
 
 trainLearnBtn.addEventListener('click', () => {
-  if (mode === 'cross' || mode === 'xcross') return;
+  if (mode === 'full' || mode === 'cross' || mode === 'xcross') return;
   openLearnDojo(mode, currentCaseId);
+});
+
+cfopDrillBtn.addEventListener('click', () => {
+  mode = lastBottleneckMode;
+  persistSettings();
+  void prepareNextCase();
+  showToast(`Switched to ${mode.toUpperCase()} to attack your bottleneck!`, true);
 });
 
 document.getElementById('bt-notice-manual-btn')!.addEventListener('click', () => {
@@ -2327,7 +2463,7 @@ document.getElementById('mode-tabs')!.addEventListener('click', (e) => {
 });
 
 subsetPills.addEventListener('click', (e) => {
-  if (mode === 'cross' || mode === 'xcross') return;
+  if (mode === 'full' || mode === 'cross' || mode === 'xcross') return;
   const btn = (e.target as HTMLElement).closest('button[data-group]') as HTMLButtonElement | null;
   if (!btn) return;
   active2LookPreset[mode] = false;
@@ -2345,7 +2481,7 @@ subsetPills.addEventListener('click', (e) => {
 });
 
 subsetLearnedBtn.addEventListener('click', () => {
-  if (mode === 'cross' || mode === 'xcross') return;
+  if (mode === 'full' || mode === 'cross' || mode === 'xcross') return;
   const learned = getLearnedCasesForMode(mode);
   if (learned.length === 0) {
     showToast(`No ${mode.toUpperCase()} cases learned yet — opening Repetition Dojo!`);
@@ -2359,7 +2495,7 @@ subsetLearnedBtn.addEventListener('click', () => {
 });
 
 subset2LookBtn.addEventListener('click', () => {
-  if (mode === 'cross' || mode === 'xcross') return;
+  if (mode === 'full' || mode === 'cross' || mode === 'xcross') return;
   active2LookPreset[mode] = !active2LookPreset[mode];
   activeLearnedOnly[mode] = false;
   selectedSubsets[mode].clear();
@@ -2367,7 +2503,7 @@ subset2LookBtn.addEventListener('click', () => {
 });
 
 document.getElementById('subset-all-btn')!.addEventListener('click', () => {
-  if (mode === 'cross' || mode === 'xcross') return;
+  if (mode === 'full' || mode === 'cross' || mode === 'xcross') return;
   active2LookPreset[mode] = false;
   activeLearnedOnly[mode] = false;
   selectedSubsets[mode].clear();

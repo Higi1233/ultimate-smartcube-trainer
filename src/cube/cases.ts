@@ -1,11 +1,12 @@
 ﻿import type { TrainerMode } from './goalDetectors';
 import { OLL_57, PLL_21, type AlgCaseEntry } from './ollPllData';
+import { F2L_41 } from './f2lData';
 import zbllRaw from '../data/zbll.json';
 import zblsRaw from '../data/zbls.json';
 import { invertAlg } from './cubeEngine';
 import { scoreAlgorithm, type HandStyle } from './algScorer';
 
-export type AlgMode = Exclude<TrainerMode, 'cross' | 'xcross'>;
+export type AlgMode = Exclude<TrainerMode, 'full' | 'cross' | 'xcross'>;
 
 export interface TrainerCase {
   id: string;
@@ -18,8 +19,15 @@ export interface TrainerCase {
   smoothness: number;
 }
 
-// Curated Beginner 2-Look OLL (3 Edge Orientation + 7 OCLL) and 2-Look PLL (2 Corner + 4 Edge)
+// Curated Beginner Presets: Basic F2L (10), 2-Look OLL (10), and 2-Look PLL (6)
 export const BEGINNER_PRESETS: Partial<Record<AlgMode, { label: string; ids: Set<string> }>> = {
+  f2l: {
+    label: 'Basic F2L (10)',
+    ids: new Set([
+      'f2l-01', 'f2l-02', 'f2l-03', 'f2l-04', 'f2l-05',
+      'f2l-07', 'f2l-10', 'f2l-17', 'f2l-18', 'f2l-27',
+    ]),
+  },
   oll: {
     label: '2-Look OLL (10)',
     ids: new Set([
@@ -50,13 +58,13 @@ function hydrate(entries: AlgCaseEntry[]): TrainerCase[] {
 }
 
 export const CASE_BANK: Record<AlgMode, TrainerCase[]> = {
+  f2l: hydrate(F2L_41),
   oll: hydrate(OLL_57),
   pll: hydrate(PLL_21),
   zbls: hydrate(zblsRaw as AlgCaseEntry[]),
   zbll: hydrate(zbllRaw as AlgCaseEntry[]),
 };
 
-// Re-ranks primary vs. alt algorithm dynamically for Right-Handed, Left-Handed, or One-Handed style
 export function getStyledCase(c: TrainerCase, style: HandStyle): TrainerCase {
   const primaryScore = scoreAlgorithm(c.hint, style);
   if (!c.alt) {

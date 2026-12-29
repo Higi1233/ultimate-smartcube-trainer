@@ -1287,3 +1287,124 @@ body.zen-mode .pro-drill-bar { display: none !important; }
   .pro-drill-bar::-webkit-scrollbar { display: none; }
   .pro-drill-bar > * { flex: 0 0 auto; }
 }
+
+/* =========================================================
+   PATCH 6: F2L ROTATION BADGE & FULL 3x3 CFOP AUTO-SPLITS
+   ========================================================= */
+.cfop-card {
+  padding: 15px 17px;
+  border-radius: 14px;
+  background: linear-gradient(145deg, rgba(16, 26, 46, 0.9), rgba(8, 12, 22, 0.92));
+  border: 1px solid rgba(34, 211, 238, 0.3);
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  animation: fadeIn 0.2s ease;
+}
+.cfop-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.cfop-card-head > div {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.cfop-rot-pill {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(52, 211, 153, 0.14);
+  color: var(--emerald);
+  border: 1px solid rgba(52, 211, 153, 0.32);
+}
+.cfop-rot-pill.warn {
+  background: rgba(251, 191, 36, 0.14);
+  color: var(--amber);
+  border-color: rgba(251, 191, 36, 0.35);
+}
+.cfop-bottleneck-line {
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  color: var(--amber);
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: rgba(251, 191, 36, 0.08);
+  border: 1px solid rgba(251, 191, 36, 0.24);
+}
+.cfop-bar {
+  display: flex;
+  width: 100%;
+  height: 11px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(148, 163, 184, 0.12);
+  gap: 2px;
+}
+.cfop-bar.compact { height: 6px; margin-top: 3px; }
+.cfop-seg { height: 100%; min-width: 5px; border-radius: 3px; }
+
+.cfop-table {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.cfop-row {
+  display: grid;
+  grid-template-columns: 1.5fr 0.8fr 0.8fr 0.8fr 0.65fr 0.6fr;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.52);
+  font-family: var(--mono);
+  font-size: 0.78rem;
+}
+.cfop-head-row {
+  background: transparent;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  padding-bottom: 2px;
+}
+.cfop-phase {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--sans);
+  font-weight: 600;
+}
+.cfop-phase i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.cfop-note {
+  font-style: normal;
+  font-family: var(--mono);
+  font-size: 0.66rem;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: rgba(34, 211, 238, 0.16);
+  color: var(--cyan);
+}
+
+@media (max-width: 600px) {
+  .cfop-row {
+    grid-template-columns: 1.35fr 0.85fr 0.75fr 0.6fr;
+    font-size: 0.73rem;
+  }
+  .cfop-row > :nth-child(4),
+  .cfop-row > :nth-child(6) {
+    display: none;
+  }
+}

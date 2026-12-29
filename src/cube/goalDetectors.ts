@@ -1,4 +1,4 @@
-﻿export type TrainerMode = 'cross' | 'xcross' | 'zbls' | 'oll' | 'pll' | 'zbll';
+﻿export type TrainerMode = 'full' | 'cross' | 'xcross' | 'f2l' | 'zbls' | 'oll' | 'pll' | 'zbll';
 
 const CROSS_EDGES: [number, number, number][] = [
   [28, 25, 22],
@@ -15,11 +15,12 @@ const F2L_SLOTS = {
 } as const;
 
 export type SlotKey = keyof typeof F2L_SLOTS;
+export const ALL_SLOTS: SlotKey[] = ['FR', 'FL', 'BR', 'BL'];
 
 export const isCrossSolved = (f: string): boolean =>
   CROSS_EDGES.every(([dIdx, sideIdx, centerIdx]) => f[dIdx] === f[31] && f[sideIdx] === f[centerIdx]);
 
-const isSlotSolved = (f: string, slot: SlotKey): boolean => {
+export const isSlotSolved = (f: string, slot: SlotKey): boolean => {
   const { corner, edge } = F2L_SLOTS[slot];
   return (
     corner.every(([idx, c]) => f[idx] === f[c]) &&
@@ -27,21 +28,42 @@ const isSlotSolved = (f: string, slot: SlotKey): boolean => {
   );
 };
 
-const isF2LSolved = (f: string): boolean =>
-  isCrossSolved(f) && (['FR', 'FL', 'BR', 'BL'] as SlotKey[]).every((s) => isSlotSolved(f, s));
+export const countSolvedF2LSlots = (f: string): number => {
+  if (!isCrossSolved(f)) return 0;
+  let count = 0;
+  for (const s of ALL_SLOTS) {
+    if (isSlotSolved(f, s)) count++;
+  }
+  return count;
+};
 
-const isLLEdgesOriented = (f: string): boolean =>
+export const isF2LSolved = (f: string): boolean =>
+  isCrossSolved(f) && ALL_SLOTS.every((s) => isSlotSolved(f, s));
+
+export const isLLEdgesOriented = (f: string): boolean =>
   [1, 3, 5, 7].every((i) => f[i] === f[4]);
 
-const isOLLSolved = (f: string): boolean =>
+export const isOLLSolved = (f: string): boolean =>
   [0, 1, 2, 3, 5, 6, 7, 8].every((i) => f[i] === f[4]);
 
-const isLLPermuted = (f: string, strictAUF: boolean): boolean => {
+export const isLLPermuted = (f: string, strictAUF: boolean): boolean => {
   if (!isOLLSolved(f)) return false;
   const rows = [[9, 10, 11, 13], [18, 19, 20, 22], [36, 37, 38, 40], [45, 46, 47, 49]];
   return strictAUF
     ? rows.every(([a, b, c, center]) => f[a] === f[center] && f[b] === f[center] && f[c] === f[center])
     : rows.every(([a, b, c]) => f[a] === f[b] && f[b] === f[c]);
+};
+
+export const isCubeSolved = (f: string): boolean => {
+  if (f.length !== 54) return false;
+  for (let face = 0; face < 6; face++) {
+    const start = face * 9;
+    const center = f[start + 4];
+    for (let i = 0; i < 9; i++) {
+      if (f[start + i] !== center) return false;
+    }
+  }
+  return true;
 };
 
 export function checkGoal(
@@ -50,15 +72,19 @@ export function checkGoal(
   opts: { targetSlot?: SlotKey | 'ANY'; strictAUF?: boolean } = {}
 ): boolean {
   switch (mode) {
+    case 'full':
+      return isCubeSolved(f);
     case 'cross':
       return isCrossSolved(f);
     case 'xcross': {
       if (!isCrossSolved(f)) return false;
       if (!opts.targetSlot || opts.targetSlot === 'ANY') {
-        return (['FR', 'FL', 'BR', 'BL'] as SlotKey[]).some((s) => isSlotSolved(f, s));
+        return ALL_SLOTS.some((s) => isSlotSolved(f, s));
       }
       return isSlotSolved(f, opts.targetSlot);
     }
+    case 'f2l':
+      return isF2LSolved(f);
     case 'zbls':
       return isF2LSolved(f) && isLLEdgesOriented(f);
     case 'oll':

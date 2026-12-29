@@ -389,7 +389,7 @@ export class SmartCube3D {
   }
 
   private isCubieRelevant(colors: string[], f: string): 'all' | 'top-only' | 'dim' {
-    if (this.mode === 'pll' || this.mode === 'zbll') return 'all';
+    if (this.mode === 'full' || this.mode === 'pll' || this.mode === 'zbll') return 'all';
     if (colors.length <= 1) return 'all';
 
     const cU = f[4];
@@ -408,6 +408,10 @@ export class SmartCube3D {
 
     if (this.mode === 'cross') {
       return hasD && colors.length === 2 ? 'all' : 'dim';
+    }
+
+    if (this.mode === 'f2l') {
+      return hasU ? 'dim' : 'all';
     }
 
     if (this.mode === 'zbls') {

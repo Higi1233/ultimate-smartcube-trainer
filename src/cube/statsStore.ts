@@ -3,6 +3,7 @@ import type { OrientationMode } from './cubeEngine';
 import type { TargetSlotOption } from './xcrossGen';
 import type { HandStyle } from './algScorer';
 import type { MoveSplit } from './telemetry';
+import type { CfopStageSplit } from './cfopTracker';
 
 export type ColorPalette = 'standard' | 'high-contrast';
 
@@ -24,6 +25,8 @@ export interface SolveRecord {
   moveSplits?: MoveSplit[];
   rhythmScore?: number | null;
   inspPenalty?: '+2' | 'DNF';
+  cfopSplits?: CfopStageSplit[];
+  rotations?: number;
 }
 
 export interface AppSettings {

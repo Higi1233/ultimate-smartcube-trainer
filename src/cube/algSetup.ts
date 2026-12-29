@@ -151,7 +151,45 @@ function computeZBLSSig(f: string): string {
   return `${cTag}|${eTag}|${uEo}|${frEo}`;
 }
 
+// U-AUF-invariant F2L FR-slot signature (independent of Last Layer)
+function computeF2LSig(f: string): string {
+  const cD = f[31];
+  const cF = f[22];
+  const cR = f[13];
+  let cur = f;
+  let best = '';
+
+  for (let k = 0; k < 4; k++) {
+    let cTag = 'x';
+    for (let i = 0; i < ZBLS_CORNERS.length; i++) {
+      const [a, b, c] = ZBLS_CORNERS[i];
+      const cols = [cur[a], cur[b], cur[c]];
+      if (cols.includes(cD) && cols.includes(cF) && cols.includes(cR)) {
+        cTag = `${i}:${cols.indexOf(cD)}`;
+        break;
+      }
+    }
+    let eTag = 'x';
+    for (let i = 0; i < ZBLS_EDGES.length; i++) {
+      const [a, b] = ZBLS_EDGES[i];
+      const cols = [cur[a], cur[b]];
+      if (cols.includes(cF) && cols.includes(cR)) {
+        eTag = `${i}:${cols.indexOf(cF)}`;
+        break;
+      }
+    }
+    const sig = `${cTag}|${eTag}`;
+    if (best === '' || sig < best) best = sig;
+    cur = applyMove(cur, 'U');
+  }
+  return best;
+}
+
 function computeOrientedSig(f: string, mode: AlgMode): string | null {
+  if (mode === 'f2l') {
+    if (!hasZBLSBaseSolved(f)) return null;
+    return computeF2LSig(f);
+  }
   if (mode === 'zbls') {
     if (!hasZBLSBaseSolved(f)) return null;
     return computeZBLSSig(f);
@@ -163,11 +201,11 @@ function computeOrientedSig(f: string, mode: AlgMode): string | null {
 
 export function getCaseSignature(facelets: string, mode: AlgMode): string | null {
   const all24 = getOrientedFacelets(facelets, 'white-bottom', true);
-  if (mode === 'zbls') {
+  if (mode === 'f2l' || mode === 'zbls') {
     const exact = all24.find((f) => f[31] === 'D' && f[22] === 'F' && hasZBLSBaseSolved(f));
-    if (exact) return computeZBLSSig(exact);
+    if (exact) return mode === 'f2l' ? computeF2LSig(exact) : computeZBLSSig(exact);
     const anyMatch = all24.find((f) => hasZBLSBaseSolved(f));
-    return anyMatch ? computeZBLSSig(anyMatch) : null;
+    return anyMatch ? (mode === 'f2l' ? computeF2LSig(anyMatch) : computeZBLSSig(anyMatch)) : null;
   }
 
   // Prefer an orientation where F2L is solved and the target goal is not trivially solved

@@ -143,8 +143,10 @@
       <section class="page" id="page-train">
         <div class="train-toolbar">
           <div class="tabs" id="mode-tabs">
+            <button data-mode="full">3×3 Full</button>
             <button data-mode="cross">Cross</button>
             <button data-mode="xcross" class="active">XCross</button>
+            <button data-mode="f2l">F2L</button>
             <button data-mode="zbls">ZBLS</button>
             <button data-mode="oll">OLL</button>
             <button data-mode="pll">PLL</button>
@@ -280,6 +282,19 @@
             </div>
           </div>
 
+          <!-- Full 3x3 CFOP Auto-Split Breakdown & Bottleneck Diagnosis -->
+          <div class="cfop-card hidden" id="cfop-card">
+            <div class="cfop-card-head">
+              <div>
+                <strong>CFOP Auto-Split Breakdown</strong>
+                <span class="cfop-rot-pill" id="cfop-rot-pill">0 rotations</span>
+              </div>
+              <button id="cfop-drill-btn" class="primary sm">Drill Bottleneck →</button>
+            </div>
+            <div class="cfop-bottleneck-line" id="cfop-bottleneck-line"></div>
+            <div id="cfop-breakdown-mount"></div>
+          </div>
+
           <!-- Move-by-Move Execution Telemetry & Regrip Detector -->
           <div class="telemetry-card hidden" id="telemetry-card">
             <div class="telemetry-head">
@@ -312,6 +327,7 @@
           <div class="lib-head-actions">
             <button id="lib-open-dojo-btn" class="primary sm">🎓 Open Repetition Dojo</button>
             <div class="tabs" id="lib-mode-tabs">
+            <button data-lib-mode="f2l">F2L (41)</button>
             <button data-lib-mode="oll" class="active">OLL (57)</button>
             <button data-lib-mode="pll">PLL (21)</button>
             <button data-lib-mode="zbls">ZBLS</button>
@@ -342,6 +358,7 @@
             <p>Watch in 3D → Execute guided chunks → Recall with fading hints → Master blind</p>
           </div>
           <div class="tabs" id="learn-mode-tabs">
+            <button data-learn-mode="f2l">F2L</button>
             <button data-learn-mode="oll" class="active">OLL</button>
             <button data-learn-mode="pll">PLL</button>
             <button data-learn-mode="zbls">ZBLS</button>
@@ -438,8 +455,10 @@
           </div>
           <div class="stats-head-right">
             <div class="tabs" id="stats-mode-tabs">
+              <button data-stats-mode="full">3×3 Full</button>
               <button data-stats-mode="cross">Cross</button>
               <button data-stats-mode="xcross" class="active">XCross</button>
+              <button data-stats-mode="f2l">F2L</button>
               <button data-stats-mode="zbls">ZBLS</button>
               <button data-stats-mode="oll">OLL</button>
               <button data-stats-mode="pll">PLL</button>
@@ -457,6 +476,14 @@
           <div class="kpi-card"><span>Ao12</span><strong id="kpi-ao12">—</strong></div>
           <div class="kpi-card"><span>Mean</span><strong id="kpi-mean">—</strong></div>
           <div class="kpi-card"><span>Avg TPS</span><strong id="kpi-tps">—</strong></div>
+        </div>
+
+        <div class="chart-card hidden" id="stats-cfop-card">
+          <div class="chart-card-head">
+            <h3>Average CFOP Phase Splits</h3>
+            <span class="muted" id="stats-cfop-sub">Across your Full 3×3 smart-cube solves</span>
+          </div>
+          <div id="stats-cfop-mount"></div>
         </div>
 
         <div class="chart-card">

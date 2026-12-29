@@ -446,6 +446,17 @@ self.onmessage = (e: MessageEvent) => {
     return;
   }
 
+  if (msg.type === 'GEN_FULL') {
+    try {
+      initAll();
+      const rndCube = (Cube as unknown as { random: () => { asString: () => string } }).random();
+      self.postMessage({ type: 'FULL_RESULT', id: msg.id, targetFacelets: rndCube.asString() });
+    } catch (err) {
+      self.postMessage({ type: 'FULL_ERROR', id: msg.id, error: String(err) });
+    }
+    return;
+  }
+
   if (msg.type === 'GEN_CROSS') {
     try {
       const result = generateExactCross(msg.depth);
