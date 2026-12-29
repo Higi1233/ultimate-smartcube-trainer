@@ -51,6 +51,7 @@
         </nav>
 
         <div class="nav-right">
+          <button class="pill-metric cloud-pill" id="nav-cloud-pill" title="Cross-Device Cloud Sync">☁ Local</button>
           <button class="pill-metric due-pill hidden" id="nav-due-pill" title="Overdue FSRS algorithm reviews — click to clear">🧠 0 due</button>
           <span class="pill-metric" id="nav-streak-pill" title="Daily practice streak">🔥 0d</span>
           <span class="pill-metric" id="nav-goal-pill" title="Today's solves vs Daily Goal">0/25</span>
@@ -542,6 +543,10 @@
         <div class="settings-grid">
           <div class="settings-card">
             <h3>Smart Cube Hardware</h3>
+            <div class="brand-support-strip">
+              <span>Auto-Detect Supported:</span>
+              <b>GAN</b><b>MoYu</b><b>QiYi</b><b>GoCube</b><b>Giiker</b>
+            </div>
             <div class="setting-row">
               <div>
                 <strong>Input Mode</strong>
@@ -731,6 +736,63 @@
               </div>
               <label class="switch"><input type="checkbox" id="sim-toggle" /><span></span></label>
             </div>
+          </div>
+
+          <div class="settings-card" id="cloud-sync-card">
+            <h3>Cross-Device Cloud Sync</h3>
+            <div class="cloud-status-row">
+              <span class="badge" id="cloud-status-badge">Local Only</span>
+              <span class="muted" id="cloud-last-sync">Sync solves, FSRS mastery & custom algs across PC and mobile</span>
+            </div>
+
+            <!-- Signed-Out Email OTP Flow -->
+            <div class="cloud-auth-box" id="cloud-signed-out-box">
+              <div class="setting-row">
+                <div>
+                  <strong>Email Login (Passwordless OTP)</strong>
+                  <p>Enter your email to receive a 6–8 digit login code</p>
+                </div>
+                <div class="row-btns" style="width:100%">
+                  <input id="cloud-email-input" type="email" placeholder="you@example.com" style="flex:1;min-width:170px" />
+                  <button id="cloud-send-otp-btn" class="primary sm">Send Code</button>
+                </div>
+              </div>
+
+              <div class="setting-row hidden" id="cloud-otp-row">
+                <div>
+                  <strong>Enter Verification Code</strong>
+                  <p>Paste the 6–8 digit code from your inbox</p>
+                </div>
+                <div class="row-btns" style="width:100%">
+                  <input id="cloud-otp-input" type="text" inputmode="numeric" maxlength="10" placeholder="123456" style="flex:1;min-width:140px;font-family:var(--mono)" />
+                  <button id="cloud-verify-otp-btn" class="primary sm">Verify & Sync</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Signed-In Controls -->
+            <div class="cloud-auth-box hidden" id="cloud-signed-in-box">
+              <div class="setting-row">
+                <div>
+                  <strong id="cloud-user-email">Signed in</strong>
+                  <p>Auto-syncs on every solve, rep & tab resume (conflict-free merge)</p>
+                </div>
+                <div class="row-btns">
+                  <button id="cloud-sync-now-btn" class="accent sm">↻ Sync Now</button>
+                  <button id="cloud-signout-btn" class="danger-ghost sm">Sign Out</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Optional Project Credentials (hidden automatically if VITE_SUPABASE_* env vars are set) -->
+            <details class="mac-help" id="cloud-config-details">
+              <summary>Configure Supabase Project Credentials</summary>
+              <div class="cloud-cfg-fields">
+                <input id="cloud-url-input" type="text" placeholder="https://your-project.supabase.co" />
+                <input id="cloud-key-input" type="text" placeholder="Supabase publishable / anon key" />
+                <button id="cloud-save-cfg-btn" class="ghost sm">Save Credentials</button>
+              </div>
+            </details>
           </div>
         </div>
       </section>

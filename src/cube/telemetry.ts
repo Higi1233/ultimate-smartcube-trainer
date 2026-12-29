@@ -1,7 +1,6 @@
-﻿import type { GanCubeEvent } from 'gan-web-bluetooth';
-import { cubeTimestampLinearFit } from './ganConnection';
+﻿import { fitCubeTimestamps, type UnifiedMovePacket } from './smartCubeConnection';
 
-export type MovePacket = Extract<GanCubeEvent, { type: 'MOVE' }>;
+export type MovePacket = UnifiedMovePacket;
 
 export interface RawTurnSample {
   displayMove: string;
@@ -65,19 +64,12 @@ export function computeSolveTelemetry(
   const packets = samples.map((s) => s.packet).filter((p): p is MovePacket => Boolean(p));
 
   if (packets.length === samples.length && packets.length >= 2) {
-    try {
-      const fitted = cubeTimestampLinearFit(packets);
-      const valid = fitted
-        .map((m) => m.localTimestamp)
-        .filter((t): t is number => typeof t === 'number' && Number.isFinite(t));
-      if (valid.length === samples.length) {
-        const fittedSec = (valid[valid.length - 1] - valid[0]) / 1000;
-        if (fittedSec > 0.04 && fittedSec < 600 && Math.abs(fittedSec - fallbackExecSec) <= 1.5) {
-          timestamps = valid;
-        }
+    const valid = fitCubeTimestamps(packets);
+    if (valid) {
+      const fittedSec = (valid[valid.length - 1] - valid[0]) / 1000;
+      if (fittedSec > 0.04 && fittedSec < 600 && Math.abs(fittedSec - fallbackExecSec) <= 1.5) {
+        timestamps = valid;
       }
-    } catch {
-      // Keep local timestamps fallback
     }
   }
 

@@ -1,6 +1,25 @@
 ﻿import './style.css';
-import type { GanCubeConnection, GanCubeEvent } from 'gan-web-bluetooth';
-import { connectGanI4, isWebBluetoothSupported } from './cube/ganConnection';
+import {
+  connectSmartCubeAny,
+  isWebBluetoothSupported,
+  type UnifiedCubeConnection,
+  type UnifiedCubeEvent,
+  type UnifiedMovePacket,
+} from './cube/smartCubeConnection';
+import {
+  getCloudConfig,
+  getCloudUser,
+  getLocalUpdatedAt,
+  isCloudConfigured,
+  pullAndMergeCloud,
+  pushCloudPayload,
+  saveCloudConfig,
+  sendCloudOtp,
+  signOutCloud,
+  touchLocalUpdatedAt,
+  verifyCloudOtp,
+  type CloudPayload,
+} from './cube/cloudSync';
 import { computeSolveTelemetry, renderSplitTimelineHTML, type RawTurnSample } from './cube/telemetry';
 import {
   CfopSessionTracker,
@@ -95,14 +114,17 @@ import {
 
 type PageId = 'home' | 'train' | 'library' | 'learn' | 'stats' | 'settings';
 type Phase = 'SCRAMBLE' | 'READY' | 'SOLVING' | 'SOLVED';
-type MovePacket = Extract<GanCubeEvent, { type: 'MOVE' }>;
+type MovePacket = UnifiedMovePacket;
 
 const settings = loadSettings();
 let history: SolveRecord[] = loadHistory();
 let masteryMap: Record<string, CaseProgress> = loadMasteryMap();
 
 let activePage: PageId = 'home';
-let conn: GanCubeConnection | null = null;
+let conn: UnifiedCubeConnection | null = null;
+let cloudUserEmail: string | null = null;
+let cloudPushTimer: number | null = null;
+let cloudSyncInFlight = false;
 let mode: TrainerMode = settings.mode;
 let orientation: OrientationMode = settings.orientation;
 let colorNeutral = settings.colorNeutral;
@@ -249,7 +271,24 @@ const batteryBadge = document.getElementById('battery-badge')!;
 const solverBadge = document.getElementById('solver-badge')!;
 const navStreakPill = document.getElementById('nav-streak-pill')!;
 const navGoalPill = document.getElementById('nav-goal-pill')!;
+const navCloudPill = document.getElementById('nav-cloud-pill') as HTMLButtonElement;
 const navDuePill = document.getElementById('nav-due-pill') as HTMLButtonElement;
+const cloudStatusBadge = document.getElementById('cloud-status-badge')!;
+const cloudLastSync = document.getElementById('cloud-last-sync')!;
+const cloudSignedOutBox = document.getElementById('cloud-signed-out-box')!;
+const cloudSignedInBox = document.getElementById('cloud-signed-in-box')!;
+const cloudEmailInput = document.getElementById('cloud-email-input') as HTMLInputElement;
+const cloudOtpRow = document.getElementById('cloud-otp-row')!;
+const cloudOtpInput = document.getElementById('cloud-otp-input') as HTMLInputElement;
+const cloudSendOtpBtn = document.getElementById('cloud-send-otp-btn') as HTMLButtonElement;
+const cloudVerifyOtpBtn = document.getElementById('cloud-verify-otp-btn') as HTMLButtonElement;
+const cloudUserEmailEl = document.getElementById('cloud-user-email')!;
+const cloudSyncNowBtn = document.getElementById('cloud-sync-now-btn') as HTMLButtonElement;
+const cloudSignoutBtn = document.getElementById('cloud-signout-btn') as HTMLButtonElement;
+const cloudConfigDetails = document.getElementById('cloud-config-details') as HTMLDetailsElement;
+const cloudUrlInput = document.getElementById('cloud-url-input') as HTMLInputElement;
+const cloudKeyInput = document.getElementById('cloud-key-input') as HTMLInputElement;
+const cloudSaveCfgBtn = document.getElementById('cloud-save-cfg-btn') as HTMLButtonElement;
 const btNotice = document.getElementById('bt-notice')!;
 const connectBtn = document.getElementById('connect-btn') as HTMLButtonElement;
 const homeConnectBtn = document.getElementById('home-connect-btn') as HTMLButtonElement;
@@ -437,6 +476,161 @@ function persistSettings() {
     flashRecog,
     flashWindowMs,
   });
+  scheduleCloudPush();
+}
+
+function buildLocalCloudPayload(): CloudPayload {
+  return {
+    version: 3,
+    updatedAt: getLocalUpdatedAt() || Date.now(),
+    settings: loadSettings(),
+    history,
+    mastery: masteryMap,
+    customAlgs: loadCustomAlgs(),
+  };
+}
+
+function updateCloudUI(state: 'local' | 'syncing' | 'synced' | 'error', detail?: string) {
+  navCloudPill.classList.remove('synced', 'syncing');
+  if (state === 'syncing') {
+    navCloudPill.classList.add('syncing');
+    navCloudPill.textContent = '☁ Syncing...';
+    cloudStatusBadge.textContent = 'Syncing...';
+    cloudStatusBadge.className = 'badge';
+  } else if (state === 'synced' && cloudUserEmail) {
+    navCloudPill.classList.add('synced');
+    navCloudPill.textContent = '☁ Synced';
+    cloudStatusBadge.textContent = 'Cloud Synced';
+    cloudStatusBadge.className = 'badge ready';
+  } else if (state === 'error') {
+    navCloudPill.textContent = '☁ Retry';
+    cloudStatusBadge.textContent = 'Sync Error';
+    cloudStatusBadge.className = 'badge';
+  } else {
+    navCloudPill.textContent = '☁ Local';
+    cloudStatusBadge.textContent = isCloudConfigured() ? 'Ready to Sign In' : 'Local Only';
+    cloudStatusBadge.className = 'badge';
+  }
+
+  if (detail) cloudLastSync.textContent = detail;
+
+  const signedIn = Boolean(cloudUserEmail);
+  cloudSignedOutBox.classList.toggle('hidden', signedIn);
+  cloudSignedInBox.classList.toggle('hidden', !signedIn);
+  if (cloudUserEmail) {
+    cloudUserEmailEl.textContent = `Signed in as ${cloudUserEmail}`;
+  }
+}
+
+function applyMergedCloudPayload(merged: CloudPayload) {
+  history = merged.history;
+  saveHistory(history);
+
+  masteryMap = merged.mastery;
+  saveMasteryMap(masteryMap);
+
+  saveCustomAlgs(merged.customAlgs);
+  invalidateAlgGraphCache();
+
+  // Merge non-disruptive preferences from cloud
+  const nextSettings = { ...loadSettings(), ...merged.settings };
+  saveSettings(nextSettings);
+  touchLocalUpdatedAt(merged.updatedAt);
+
+  dailyGoal = nextSettings.dailyGoal;
+  handStyle = nextSettings.handStyle;
+  colorPalette = nextSettings.colorPalette;
+  strictDueGate = nextSettings.strictDueGate;
+  smartAlgSetup = nextSettings.smartAlgSetup;
+  cube3d.setColorPalette(colorPalette);
+  dailyGoalSelect.value = String(dailyGoal);
+  handStyleSelect.value = handStyle;
+  paletteSelect.value = colorPalette;
+  dueGateToggle.checked = strictDueGate;
+  smartSetupToggle.checked = smartAlgSetup;
+  if (nextSettings.mac && !macInput.value.trim()) {
+    macInput.value = nextSettings.mac;
+  }
+
+  renderEngagementBadges();
+  if (activePage === 'home') renderHomeDashboard();
+  if (activePage === 'library') renderLibrary();
+  if (activePage === 'stats') renderStatsPage();
+  if (activePage === 'learn') {
+    learnCaseList = getOrderedLearnCases(learnMode, handStyle);
+    renderLearnCurriculumChrome();
+  }
+}
+
+function scheduleCloudPush() {
+  touchLocalUpdatedAt();
+  if (!cloudUserEmail || !isCloudConfigured()) return;
+  if (cloudPushTimer !== null) clearTimeout(cloudPushTimer);
+  cloudPushTimer = window.setTimeout(() => {
+    cloudPushTimer = null;
+    void pushNowToCloud();
+  }, 1500);
+}
+
+async function pushNowToCloud() {
+  if (!cloudUserEmail || cloudSyncInFlight) return;
+  cloudSyncInFlight = true;
+  updateCloudUI('syncing');
+  try {
+    await pushCloudPayload(buildLocalCloudPayload());
+    const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    updateCloudUI('synced', `Last synced at ${t}`);
+  } catch (err) {
+    console.error('Cloud push failed:', err);
+    updateCloudUI('error', 'Push failed — data stays safely saved locally.');
+  } finally {
+    cloudSyncInFlight = false;
+  }
+}
+
+async function syncWithCloudNow(silent = false) {
+  if (!cloudUserEmail || cloudSyncInFlight) return;
+  cloudSyncInFlight = true;
+  updateCloudUI('syncing');
+  try {
+    const { merged, hadRemote } = await pullAndMergeCloud(buildLocalCloudPayload());
+    applyMergedCloudPayload(merged);
+    const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    updateCloudUI('synced', `Last synced at ${t}`);
+    if (!silent) {
+      showToast(
+        hadRemote
+          ? `Cloud synced (${merged.history.length} solves merged)!`
+          : 'Cloud profile initialized!',
+        true
+      );
+    }
+  } catch (err) {
+    console.error('Cloud sync failed:', err);
+    updateCloudUI('error', 'Check Supabase URL/Key or table RLS setup.');
+    if (!silent) showToast('Cloud sync failed — check Settings');
+  } finally {
+    cloudSyncInFlight = false;
+  }
+}
+
+async function initCloudSync() {
+  const cfg = getCloudConfig();
+  if (cfg.fromEnv) {
+    cloudConfigDetails.classList.add('hidden');
+  } else {
+    cloudUrlInput.value = cfg.url;
+    cloudKeyInput.value = cfg.anonKey;
+  }
+
+  const user = await getCloudUser();
+  if (user?.email) {
+    cloudUserEmail = user.email;
+    updateCloudUI('synced', 'Restoring cloud session...');
+    await syncWithCloudNow(true);
+  } else {
+    updateCloudUI('local');
+  }
 }
 
 function syncManualUI() {
@@ -1246,6 +1440,7 @@ function completeLearnRep(execSec: number | null) {
     const updated = reviewCaseFSRS(prev, grade, learnTargetReps, execSec);
     masteryMap[cur.id] = updated;
     saveMasteryMap(masteryMap);
+    scheduleCloudPush();
     renderEngagementBadges();
     renderLearnCurriculumChrome();
 
@@ -1290,6 +1485,7 @@ function completeLearnRep(execSec: number | null) {
     );
     masteryMap[cur.id] = masteredProg;
     saveMasteryMap(masteryMap);
+    scheduleCloudPush();
     renderEngagementBadges();
     renderLearnCurriculumChrome();
     triggerCelebrationBurst();
@@ -1306,6 +1502,7 @@ function completeLearnRep(execSec: number | null) {
       lastPracticed: Date.now(),
     };
     saveMasteryMap(masteryMap);
+    scheduleCloudPush();
     renderLearnCurriculumChrome();
 
     const timeTxt = execSec !== null ? ` in ${execSec.toFixed(2)}s` : '';
@@ -2177,6 +2374,7 @@ function recordAndCelebrate(record: SolveRecord) {
   const prevToday = computeEngagement(history).todayCount;
   history.unshift(record);
   saveHistory(history);
+  scheduleCloudPush();
   const nextEng = renderEngagementBadges();
 
   if (isNewPB) {
@@ -2513,7 +2711,7 @@ function handleMove(displayMove: string, hardwareMove: string, rawPacket?: MoveP
   }
 }
 
-function onCubeEvent(event: GanCubeEvent) {
+function onCubeEvent(event: UnifiedCubeEvent) {
   if (event.type === 'MOVE') {
     const displayMove = remapMoveForOrientation(event.move, orientation);
     if (activePage === 'learn') {
@@ -2576,7 +2774,7 @@ async function toggleBluetoothConnection() {
     }
     persistSettings();
     needsInitialChain = true;
-    conn = await connectGanI4(onCubeEvent, mac);
+    conn = await connectSmartCubeAny(onCubeEvent, mac);
     btDot.classList.add('connected');
     btStatus.textContent = conn.deviceName || 'Connected';
     updateConnectButtons(true);
@@ -2597,11 +2795,7 @@ async function resetHardwareToSolved() {
   if (!manualMode) cube3d.setFacelets(getCurrentDisplayFacelets());
 
   if (conn) {
-    try {
-      await conn.sendCubeCommand({ type: 'REQUEST_RESET' });
-    } catch (err) {
-      console.error('Hardware reset failed:', err);
-    }
+    await conn.resetToSolved();
   }
   showToast('Cube synced to solved');
   if (activePage === 'learn') await loadLearnCase();
@@ -2808,6 +3002,7 @@ learnRecSaveBtn.addEventListener('click', () => {
 
   setCustomAlg(cur.id, check.normalizedAlg);
   invalidateAlgGraphCache();
+  scheduleCloudPush();
   learnRecording = false;
   learnRecordedMoves = [];
   learnRecorderCard.classList.add('hidden');
@@ -2822,6 +3017,7 @@ learnRecResetBtn.addEventListener('click', () => {
   const cur = getCurrentLearnCase();
   deleteCustomAlg(cur.id);
   invalidateAlgGraphCache();
+  scheduleCloudPush();
   learnRecording = false;
   learnRecordedMoves = [];
   learnRecorderCard.classList.add('hidden');
@@ -3274,6 +3470,84 @@ document.getElementById('backup-export-btn')!.addEventListener('click', () => {
 });
 
 document.getElementById('backup-import-btn')!.addEventListener('click', () => backupFileInput.click());
+
+// Cloud Sync UI Listeners
+navCloudPill.addEventListener('click', () => {
+  if (cloudUserEmail) void syncWithCloudNow(false);
+  else navigateTo('settings');
+});
+
+cloudSaveCfgBtn.addEventListener('click', () => {
+  saveCloudConfig(cloudUrlInput.value, cloudKeyInput.value);
+  updateCloudUI('local', 'Supabase credentials saved. Enter your email above to sign in.');
+  showToast('Supabase credentials saved!', true);
+});
+
+cloudSendOtpBtn.addEventListener('click', async () => {
+  const email = cloudEmailInput.value.trim();
+  if (!email) {
+    showToast('Enter your email address first');
+    return;
+  }
+  if (!isCloudConfigured()) {
+    cloudConfigDetails.open = true;
+    showToast('Enter your Supabase Project URL & Anon Key below first');
+    return;
+  }
+  try {
+    cloudSendOtpBtn.disabled = true;
+    cloudSendOtpBtn.textContent = 'Sending...';
+    await sendCloudOtp(email);
+    cloudOtpRow.classList.remove('hidden');
+    showToast('Login code sent! Check your email inbox.', true);
+    cloudOtpInput.focus();
+  } catch (err) {
+    console.error(err);
+    showToast(err instanceof Error ? err.message : 'Failed to send code');
+  } finally {
+    cloudSendOtpBtn.disabled = false;
+    cloudSendOtpBtn.textContent = 'Send Code';
+  }
+});
+
+cloudVerifyOtpBtn.addEventListener('click', async () => {
+  const email = cloudEmailInput.value.trim();
+  const codeVal = cloudOtpInput.value.trim();
+  if (!email || !codeVal) {
+    showToast('Enter both email and verification code');
+    return;
+  }
+  try {
+    cloudVerifyOtpBtn.disabled = true;
+    cloudVerifyOtpBtn.textContent = 'Verifying...';
+    const user = await verifyCloudOtp(email, codeVal);
+    cloudUserEmail = user.email ?? email;
+    cloudOtpRow.classList.add('hidden');
+    cloudOtpInput.value = '';
+    await syncWithCloudNow(false);
+  } catch (err) {
+    console.error(err);
+    showToast(err instanceof Error ? err.message : 'Invalid or expired code');
+  } finally {
+    cloudVerifyOtpBtn.disabled = false;
+    cloudVerifyOtpBtn.textContent = 'Verify & Sync';
+  }
+});
+
+cloudSyncNowBtn.addEventListener('click', () => void syncWithCloudNow(false));
+
+cloudSignoutBtn.addEventListener('click', async () => {
+  await signOutCloud();
+  cloudUserEmail = null;
+  updateCloudUI('local', 'Signed out — local data kept safely on this device.');
+  showToast('Signed out of Cloud Sync');
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && cloudUserEmail) {
+    void syncWithCloudNow(true);
+  }
+});
 backupFileInput.addEventListener('change', async () => {
   const file = backupFileInput.files?.[0];
   if (!file) return;
@@ -3386,6 +3660,7 @@ void prepareNextCase();
 const initialHash = window.location.hash.replace('#', '') as PageId;
 const validPages: PageId[] = ['home', 'train', 'library', 'learn', 'stats', 'settings'];
 navigateTo(validPages.includes(initialHash) ? initialHash : 'home');
+void initCloudSync();
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
