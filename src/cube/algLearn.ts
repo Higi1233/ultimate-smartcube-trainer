@@ -3,12 +3,19 @@ import { BEGINNER_PRESETS, CASE_BANK, getStyledCase, type AlgMode, type TrainerC
 
 export type MasteryStatus = 'new' | 'learning' | 'mastered';
 export type LearnStage = 'guided' | 'faded' | 'blind';
+export type ReviewGrade = 'again' | 'hard' | 'good' | 'easy';
 
 export interface CaseProgress {
   status: MasteryStatus;
   reps: number;
   bestSec: number | null;
   lastPracticed: number;
+  // FSRS-inspired spaced repetition telemetry
+  stabilityDays?: number;
+  difficulty?: number;
+  dueAt?: number;
+  lapses?: number;
+  reviewCount?: number;
 }
 
 export interface AlgChunk {
@@ -24,6 +31,7 @@ export interface GuidedStep {
 }
 
 const MASTERY_KEY = 'smartcube_trainer_mastery_v1';
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 export function loadMasteryMap(): Record<string, CaseProgress> {
   try {
@@ -45,32 +53,154 @@ export function saveMasteryMap(map: Record<string, CaseProgress>) {
 }
 
 export function getCaseProgress(map: Record<string, CaseProgress>, caseId: string): CaseProgress {
-  return (
-    map[caseId] ?? {
+  const existing = map[caseId];
+  if (!existing) {
+    return {
       status: 'new',
       reps: 0,
       bestSec: null,
       lastPracticed: 0,
+      stabilityDays: 0,
+      difficulty: 5.0,
+      dueAt: 0,
+      lapses: 0,
+      reviewCount: 0,
+    };
+  }
+  return {
+    stabilityDays: existing.status === 'mastered' ? 1.0 : 0,
+    difficulty: 5.0,
+    dueAt:
+      existing.dueAt ??
+      (existing.status === 'mastered' ? (existing.lastPracticed || Date.now()) + DAY_MS : 0),
+    lapses: 0,
+    reviewCount: existing.status === 'mastered' ? 1 : 0,
+    ...existing,
+  };
+}
+
+export function isCaseDue(prog: CaseProgress, now = Date.now()): boolean {
+  if (prog.status !== 'mastered') return false;
+  const due = prog.dueAt ?? (prog.lastPracticed ? prog.lastPracticed + DAY_MS : 0);
+  return due > 0 && due <= now;
+}
+
+// Updates FSRS stability, difficulty, and next review timestamp
+export function reviewCaseFSRS(
+  prev: CaseProgress,
+  grade: ReviewGrade,
+  targetReps: number,
+  execSec: number | null,
+  now = Date.now()
+): CaseProgress {
+  const d = prev.difficulty ?? 5.0;
+  const s = prev.stabilityDays ?? 0;
+  const prevLapses = prev.lapses ?? 0;
+  const prevReviews = prev.reviewCount ?? 0;
+
+  let nextD = d;
+  let nextS = s;
+  let nextLapses = prevLapses;
+  let nextDueAt = now + DAY_MS;
+
+  if (grade === 'again') {
+    nextLapses = prevLapses + 1;
+    nextD = Math.min(10, Number((d + 1.2).toFixed(2)));
+    nextS = Math.max(0.5, s > 0 ? Number((s * 0.35).toFixed(2)) : 0.5);
+    // Schedules a 12-hour next-session retention check after a lapse
+    nextDueAt = now + 12 * 60 * 60 * 1000;
+  } else if (grade === 'hard') {
+    nextD = Math.min(10, Number((d + 0.45).toFixed(2)));
+    nextS = s <= 0 ? 0.75 : Math.max(1.0, Number((s * 1.25).toFixed(2)));
+    nextDueAt = now + nextS * DAY_MS;
+  } else if (grade === 'good') {
+    nextD = Math.max(1, Number((d - 0.15).toFixed(2)));
+    const factor = Math.max(1.4, 2.65 - nextD * 0.12);
+    nextS = s <= 0 ? 1.0 : Math.min(180, Number((s * factor).toFixed(2)));
+    nextDueAt = now + nextS * DAY_MS;
+  } else {
+    nextD = Math.max(1, Number((d - 0.5).toFixed(2)));
+    const factor = Math.max(1.8, 3.25 - nextD * 0.12);
+    nextS = s <= 0 ? 2.5 : Math.min(365, Number((s * factor).toFixed(2)));
+    nextDueAt = now + nextS * DAY_MS;
+  }
+
+  const bestSec =
+    execSec !== null ? (prev.bestSec === null ? execSec : Math.min(prev.bestSec, execSec)) : prev.bestSec;
+
+  return {
+    status: 'mastered',
+    reps: Math.max(prev.reps + (grade === 'again' ? 0 : 1), targetReps),
+    bestSec,
+    lastPracticed: now,
+    stabilityDays: nextS,
+    difficulty: nextD,
+    dueAt: nextDueAt,
+    lapses: nextLapses,
+    reviewCount: prevReviews + 1,
+  };
+}
+
+export function formatDueLabel(prog: CaseProgress, now = Date.now()): string {
+  if (prog.status === 'new') return 'New';
+  if (prog.status === 'learning') return `Learning (${prog.reps} reps)`;
+  if (isCaseDue(prog, now)) return 'Due Now';
+  const due = prog.dueAt ?? now + DAY_MS;
+  const diffMs = Math.max(0, due - now);
+  const hours = Math.round(diffMs / (60 * 60 * 1000));
+  if (hours < 24) return `Review in ${Math.max(1, hours)}h`;
+  const days = Math.round(diffMs / DAY_MS);
+  return `Review in ${days}d`;
+}
+
+export function getDueCasesForMode(
+  map: Record<string, CaseProgress>,
+  mode: AlgMode,
+  style: HandStyle,
+  now = Date.now()
+): TrainerCase[] {
+  return CASE_BANK[mode]
+    .filter((c) => isCaseDue(getCaseProgress(map, c.id), now))
+    .map((c) => getStyledCase(c, style))
+    .sort((a, b) => {
+      const aDue = getCaseProgress(map, a.id).dueAt ?? 0;
+      const bDue = getCaseProgress(map, b.id).dueAt ?? 0;
+      return aDue - bDue; // Most overdue first
+    });
+}
+
+export function getTotalDueCount(map: Record<string, CaseProgress>, now = Date.now()): number {
+  const modes: AlgMode[] = ['f2l', 'oll', 'pll', 'zbls', 'zbll'];
+  let total = 0;
+  for (const m of modes) {
+    for (const c of CASE_BANK[m]) {
+      if (isCaseDue(getCaseProgress(map, c.id), now)) total++;
     }
-  );
+  }
+  return total;
 }
 
 export function getSetMasterySummary(
   map: Record<string, CaseProgress>,
-  mode: AlgMode
-): { mastered: number; learning: number; total: number } {
+  mode: AlgMode,
+  now = Date.now()
+): { mastered: number; learning: number; due: number; total: number } {
   const list = CASE_BANK[mode];
   let mastered = 0;
   let learning = 0;
+  let due = 0;
   for (const c of list) {
-    const st = map[c.id]?.status;
-    if (st === 'mastered') mastered++;
-    else if (st === 'learning') learning++;
+    const prog = getCaseProgress(map, c.id);
+    if (prog.status === 'mastered') {
+      mastered++;
+      if (isCaseDue(prog, now)) due++;
+    } else if (prog.status === 'learning') {
+      learning++;
+    }
   }
-  return { mastered, learning, total: list.length };
+  return { mastered, learning, due, total: list.length };
 }
 
-// Orders algorithms for optimal learning: 2-Look fundamentals first, then smoothest & shortest
 export function getOrderedLearnCases(mode: AlgMode, style: HandStyle): TrainerCase[] {
   const presetIds = BEGINNER_PRESETS[mode]?.ids;
   return CASE_BANK[mode]
@@ -92,7 +222,6 @@ export function getRepStage(completedReps: number, targetReps: number): LearnSta
   return 'blind';
 }
 
-// Common speedcubing fingertrick triggers for visual chunking
 const KNOWN_TRIGGERS = [
   "R U R' U'",
   "R' U' R U",
@@ -154,7 +283,6 @@ export function chunkAlgorithm(alg: string): { tokens: string[]; chunks: AlgChun
       i += matchedLen;
     } else {
       const take = Math.min(3, tokens.length - i);
-      // Stop short if a known trigger starts inside the next 1-2 tokens
       let cut = take;
       for (let offset = 1; offset < take; offset++) {
         const startsTrigger = KNOWN_TRIGGERS.some((trig) => {
@@ -212,7 +340,6 @@ function turnsToMove(face: string, turns: number): string {
   return '';
 }
 
-// Expands outer moves, wide moves (r/l/u/d/f/b), and cube rotations (x/y/z) into expected display moves
 export function buildGuidedQueue(alg: string): { queue: GuidedStep[]; hasSlice: boolean } {
   const tokens = alg.trim().split(/\s+/).filter(Boolean);
   let frame: FrameMap = { U: 'U', D: 'D', R: 'R', L: 'L', F: 'F', B: 'B' };
@@ -278,7 +405,6 @@ export function advanceGuidedQueue(
     return { nextQueue: next, wasWrong: !wasPartialDouble };
   }
 
-  // Wrong face turned: prepend undo recovery move
   const invMove = turnsToMove(gotFace, 4 - gotTurns);
   next.unshift({ expectedMove: invMove, tokenIndex: head.tokenIndex, isRecovery: true });
   return { nextQueue: next, wasWrong: true };

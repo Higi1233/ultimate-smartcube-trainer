@@ -51,6 +51,7 @@
         </nav>
 
         <div class="nav-right">
+          <button class="pill-metric due-pill hidden" id="nav-due-pill" title="Overdue FSRS algorithm reviews — click to clear">🧠 0 due</button>
           <span class="pill-metric" id="nav-streak-pill" title="Daily practice streak">🔥 0d</span>
           <span class="pill-metric" id="nav-goal-pill" title="Today's solves vs Daily Goal">0/25</span>
           <div class="bt-chip" title="Smart Cube Bluetooth Status">
@@ -210,6 +211,7 @@
           </div>
           <div class="ctx-group">
             <span class="badge ready" id="active-count-badge">0 cases</span>
+            <button id="subset-due-btn" class="accent sm hidden">Due (0)</button>
             <button id="subset-learned-btn" class="accent sm hidden">Learned (0)</button>
             <button id="subset-2look-btn" class="accent sm hidden">2-Look</button>
             <button id="subset-all-btn" class="sm">All</button>
@@ -379,6 +381,17 @@
             <div class="xp-track"><div class="xp-fill" id="learn-progress-fill" style="width: 0%"></div></div>
           </div>
 
+          <div class="due-gate-bar hidden" id="learn-due-gate-bar">
+            <div>
+              <strong id="learn-due-gate-title">🧠 0 Reviews Due Today</strong>
+              <span id="learn-due-gate-sub">Clear overdue Blind Recall checks to lock algorithms into long-term memory.</span>
+            </div>
+            <div class="row-btns">
+              <button id="learn-start-due-btn" class="primary sm">Start Due Queue →</button>
+              <button id="learn-exit-due-btn" class="ghost sm hidden">Exit Due Queue</button>
+            </div>
+          </div>
+
           <div class="learn-nav-row">
             <button id="learn-prev-btn" class="ghost sm">← Prev</button>
             <select id="learn-case-select" aria-label="Select algorithm to learn"></select>
@@ -398,6 +411,7 @@
               <button id="learn-demo-slow-btn" class="accent sm">▶ Slow 3D (0.5×)</button>
               <button id="learn-demo-fast-btn" class="ghost sm">▶ Normal 3D</button>
               <button id="learn-rechain-btn" class="ghost sm">Re-chain</button>
+              <button id="learn-record-btn" class="accent sm" title="Record your own preferred algorithm live on your smart cube or type it">🎙 My Alg</button>
               <button id="learn-mark-mastered-btn" class="ghost sm">Mark Mastered</button>
             </div>
           </div>
@@ -429,6 +443,22 @@
                 <div class="row-btns">
                   <button id="learn-peek-btn" class="ghost sm hidden">👁 Peek Alg</button>
                   <button id="learn-reset-rep-btn" class="ghost sm">Reset Reps</button>
+                </div>
+              </div>
+
+              <div class="recorder-card hidden" id="learn-recorder-card">
+                <div class="recorder-head">
+                  <strong>🎙 Record Your Own Algorithm</strong>
+                  <span class="rec-live-dot" id="learn-rec-status">Listening to Smart Cube...</span>
+                </div>
+                <p class="recorder-sub">Execute your preferred alg on your smart cube (turns appear live below) or edit wide/slice moves manually. We mathematically verify it solves this exact case.</p>
+                <input id="learn-custom-input" type="text" placeholder="e.g. R U R' U' R' F R2 U' R' U' R U R' F'" />
+                <div class="rec-verify" id="learn-custom-verify">Turn your smart cube or type moves to begin.</div>
+                <div class="row-btns">
+                  <button id="learn-rec-save-btn" class="primary sm" disabled>Save Custom Alg</button>
+                  <button id="learn-rec-clear-btn" class="ghost sm">Clear Turns</button>
+                  <button id="learn-rec-reset-btn" class="danger-ghost sm hidden">Reset to Default</button>
+                  <button id="learn-rec-close-btn" class="ghost sm">Cancel</button>
                 </div>
               </div>
 
@@ -578,6 +608,13 @@
                 <p>Automatically compute next ~18-move transition after solving</p>
               </div>
               <label class="switch"><input type="checkbox" id="autonext-toggle" checked /><span></span></label>
+            </div>
+            <div class="setting-row">
+              <div>
+                <strong>Next-Day Due Review Gate (Dojo)</strong>
+                <p>Prioritize clearing overdue FSRS reviews before unlocking brand-new algorithms</p>
+              </div>
+              <label class="switch"><input type="checkbox" id="due-gate-toggle" checked /><span></span></label>
             </div>
             <div class="setting-row">
               <div>

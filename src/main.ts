@@ -56,21 +56,36 @@ import {
   advanceGuidedQueue,
   buildGuidedQueue,
   chunkAlgorithm,
+  formatDueLabel,
   getCaseProgress,
+  getDueCasesForMode,
   getOrderedLearnCases,
   getRepStage,
   getSetMasterySummary,
+  getTotalDueCount,
+  isCaseDue,
   loadMasteryMap,
+  reviewCaseFSRS,
   saveMasteryMap,
   type CaseProgress,
   type GuidedStep,
+  type ReviewGrade,
 } from './cube/algLearn';
 import {
   getSmartSetupPlan,
+  invalidateAlgGraphCache,
   isGoalSolvedForSetup,
   matchesTargetPattern,
   type SmartSetupPlan,
 } from './cube/algSetup';
+import {
+  deleteCustomAlg,
+  getCustomAlg,
+  loadCustomAlgs,
+  saveCustomAlgs,
+  setCustomAlg,
+  validateAlgForCase,
+} from './cube/customAlgs';
 
 type PageId = 'home' | 'train' | 'library' | 'learn' | 'stats' | 'settings';
 type Phase = 'SCRAMBLE' | 'READY' | 'SOLVING' | 'SOLVED';
@@ -92,6 +107,7 @@ let wcaInspection = settings.wcaInspection;
 let blindExecute = settings.blindExecute;
 let metronomeEnabled = settings.metronomeEnabled;
 let metronomeBpm = settings.metronomeBpm;
+let strictDueGate = settings.strictDueGate;
 let inspCueStage = 0;
 let smartSRS = settings.smartSRS;
 let dailyGoal = settings.dailyGoal;
@@ -129,6 +145,9 @@ let learnPeekingNow = false;
 let learnRepStartedAt = 0;
 let learnDemoHighlightIdx = -1;
 let learnAutoTimer: number | null = null;
+let learnInDueQueue = false;
+let learnRecording = false;
+let learnRecordedMoves: string[] = [];
 
 // Train Smart Alg Setup state
 let currentTrainCase: TrainerCase | null = null;
@@ -152,6 +171,13 @@ const active2LookPreset: Record<AlgMode, boolean> = {
   zbll: false,
 };
 const activeLearnedOnly: Record<AlgMode, boolean> = {
+  f2l: false,
+  zbls: false,
+  oll: false,
+  pll: false,
+  zbll: false,
+};
+const activeDueOnly: Record<AlgMode, boolean> = {
   f2l: false,
   zbls: false,
   oll: false,
@@ -209,6 +235,7 @@ const batteryBadge = document.getElementById('battery-badge')!;
 const solverBadge = document.getElementById('solver-badge')!;
 const navStreakPill = document.getElementById('nav-streak-pill')!;
 const navGoalPill = document.getElementById('nav-goal-pill')!;
+const navDuePill = document.getElementById('nav-due-pill') as HTMLButtonElement;
 const btNotice = document.getElementById('bt-notice')!;
 const connectBtn = document.getElementById('connect-btn') as HTMLButtonElement;
 const homeConnectBtn = document.getElementById('home-connect-btn') as HTMLButtonElement;
@@ -258,6 +285,7 @@ const subsetBar = document.getElementById('subset-bar')!;
 const subsetLabel = document.getElementById('subset-label')!;
 const subsetPills = document.getElementById('subset-pills')!;
 const subset2LookBtn = document.getElementById('subset-2look-btn') as HTMLButtonElement;
+const subsetDueBtn = document.getElementById('subset-due-btn') as HTMLButtonElement;
 const subsetLearnedBtn = document.getElementById('subset-learned-btn') as HTMLButtonElement;
 const trainLearnBtn = document.getElementById('train-learn-btn') as HTMLButtonElement;
 const activeCountBadge = document.getElementById('active-count-badge')!;
@@ -313,6 +341,19 @@ const learnPeekBtn = document.getElementById('learn-peek-btn') as HTMLButtonElem
 const learnLiveFeedback = document.getElementById('learn-live-feedback')!;
 const learnManualDoneBtn = document.getElementById('learn-manual-done-btn') as HTMLButtonElement;
 const learnMarkMasteredBtn = document.getElementById('learn-mark-mastered-btn') as HTMLButtonElement;
+const learnDueGateBar = document.getElementById('learn-due-gate-bar')!;
+const learnDueGateTitle = document.getElementById('learn-due-gate-title')!;
+const learnDueGateSub = document.getElementById('learn-due-gate-sub')!;
+const learnStartDueBtn = document.getElementById('learn-start-due-btn') as HTMLButtonElement;
+const learnExitDueBtn = document.getElementById('learn-exit-due-btn') as HTMLButtonElement;
+const learnRecordBtn = document.getElementById('learn-record-btn') as HTMLButtonElement;
+const learnRecorderCard = document.getElementById('learn-recorder-card')!;
+const learnRecStatus = document.getElementById('learn-rec-status')!;
+const learnCustomInput = document.getElementById('learn-custom-input') as HTMLInputElement;
+const learnCustomVerify = document.getElementById('learn-custom-verify')!;
+const learnRecSaveBtn = document.getElementById('learn-rec-save-btn') as HTMLButtonElement;
+const learnRecResetBtn = document.getElementById('learn-rec-reset-btn') as HTMLButtonElement;
+const dueGateToggle = document.getElementById('due-gate-toggle') as HTMLInputElement;
 
 const kpiCount = document.getElementById('kpi-count')!;
 const kpiBest = document.getElementById('kpi-best')!;
@@ -361,6 +402,7 @@ function persistSettings() {
     blindExecute,
     metronomeEnabled,
     metronomeBpm,
+    strictDueGate,
   });
 }
 
@@ -492,6 +534,10 @@ function getLearnedCasesForMode(m: AlgMode): TrainerCase[] {
 
 function getFilteredPool(m: AlgMode): TrainerCase[] {
   const all = CASE_BANK[m].map((c) => getStyledCase(c, handStyle));
+  if (activeDueOnly[m]) {
+    const dueList = getDueCasesForMode(masteryMap, m, handStyle);
+    if (dueList.length > 0) return dueList;
+  }
   if (activeLearnedOnly[m]) {
     const learned = getLearnedCasesForMode(m);
     if (learned.length > 0) return learned;
@@ -514,6 +560,9 @@ function renderEngagementBadges() {
   const eng = computeEngagement(history);
   navStreakPill.textContent = `🔥 ${eng.streakDays}d`;
   navGoalPill.textContent = `${eng.todayCount}/${dailyGoal}`;
+  const totalDue = getTotalDueCount(masteryMap);
+  navDuePill.classList.toggle('hidden', totalDue === 0);
+  navDuePill.textContent = `🧠 ${totalDue} due`;
   return eng;
 }
 
@@ -537,7 +586,8 @@ function renderHomeDashboard() {
   homeLearnPills.innerHTML = algModes
     .map((m) => {
       const sum = getSetMasterySummary(masteryMap, m);
-      return `<button class="accent sm" data-open-learn="${m}">🎓 ${m.toUpperCase()} (${sum.mastered}/${sum.total})</button>`;
+      const dueTxt = sum.due > 0 ? ` · ${sum.due} due` : '';
+      return `<button class="accent sm" data-open-learn="${m}">🎓 ${m.toUpperCase()} (${sum.mastered}/${sum.total}${dueTxt})</button>`;
     })
     .join('');
 
@@ -631,29 +681,26 @@ function renderLibrary() {
   else if (libSort.value === 'stm') list = [...list].sort((a, b) => a.stm - b.stm || b.smoothness - a.smoothness);
 
   const sum = getSetMasterySummary(masteryMap, libMode);
-  libCount.textContent = `${list.length} cases · ${sum.mastered} mastered`;
+  libCount.textContent = `${list.length} cases · ${sum.mastered} mastered${sum.due > 0 ? ` · ${sum.due} due` : ''}`;
 
   const shown = list.slice(0, 120);
   libGrid.innerHTML =
     shown
       .map((c) => {
         const prog = getCaseProgress(masteryMap, c.id);
-        const statusLabel =
-          prog.status === 'mastered'
-            ? 'Mastered'
-            : prog.status === 'learning'
-            ? `Learning (${prog.reps} reps)`
-            : 'New';
+        const dueLabel = formatDueLabel(prog);
+        const dueCls = isCaseDue(prog) ? 'due-text' : '';
+        const customTag = c.isCustom ? '<span class="custom-star-badge">★ Custom</span>' : '';
         return `
           <div class="alg-card">
             <div class="alg-card-top">
-              <strong><span class="mastery-dot ${prog.status}"></span>${c.name}</strong>
+              <strong><span class="mastery-dot ${prog.status}"></span>${c.name}${customTag}</strong>
               <span class="alg-meta">${c.smoothness}/100 · ${c.stm} STM</span>
             </div>
             <div class="alg-seq">${c.hint}</div>
-            ${c.alt ? `<div class="alg-alt">Alt: ${c.alt}</div>` : ''}
+            ${c.alt ? `<div class="alg-alt">${c.isCustom ? 'Default' : 'Alt'}: ${c.alt}</div>` : ''}
             <div class="alg-foot">
-              <span>${c.group} · ${statusLabel}</span>
+              <span>${c.group} · <span class="${dueCls}">${dueLabel}</span></span>
               <div class="alg-card-btns">
                 <button class="primary sm" data-learn-id="${c.id}">🎓 Learn</button>
                 <button class="ghost sm" data-practice-id="${c.id}">Drill</button>
@@ -712,13 +759,28 @@ function getCurrentLearnCase(): TrainerCase {
   return learnCaseList[idx];
 }
 
-function openLearnDojo(targetMode: AlgMode, caseId?: string) {
+function openLearnDojo(targetMode: AlgMode, caseId?: string, startDueQueue = false) {
   learnMode = targetMode;
+  learnRecording = false;
+  learnRecordedMoves = [];
+  learnRecorderCard.classList.add('hidden');
   learnCaseList = getOrderedLearnCases(learnMode, handStyle);
-  if (caseId) {
+
+  const dueCases = getDueCasesForMode(masteryMap, learnMode, handStyle);
+  if (startDueQueue && dueCases.length > 0) {
+    learnInDueQueue = true;
+    const idx = learnCaseList.findIndex((c) => c.id === dueCases[0].id);
+    learnCaseIndex = idx >= 0 ? idx : 0;
+  } else if (caseId) {
+    learnInDueQueue = false;
     const idx = learnCaseList.findIndex((c) => c.id === caseId);
     learnCaseIndex = idx >= 0 ? idx : 0;
+  } else if (strictDueGate && dueCases.length > 0) {
+    learnInDueQueue = true;
+    const idx = learnCaseList.findIndex((c) => c.id === dueCases[0].id);
+    learnCaseIndex = idx >= 0 ? idx : 0;
   } else {
+    learnInDueQueue = false;
     const firstUnmastered = learnCaseList.findIndex((c) => getCaseProgress(masteryMap, c.id).status !== 'mastered');
     learnCaseIndex = firstUnmastered >= 0 ? firstUnmastered : 0;
   }
@@ -732,26 +794,46 @@ function renderLearnCurriculumChrome() {
 
   const sum = getSetMasterySummary(masteryMap, learnMode);
   const pct = sum.total > 0 ? Math.round((sum.mastered / sum.total) * 100) : 0;
-  learnProgressLabel.textContent = `${learnMode.toUpperCase()} Mastery: ${sum.mastered} / ${sum.total} Mastered (${sum.learning} Learning)`;
+  learnProgressLabel.textContent = `${learnMode.toUpperCase()} Mastery: ${sum.mastered} / ${sum.total} Mastered (${sum.learning} Learning${sum.due > 0 ? ` · ${sum.due} Due` : ''})`;
   learnProgressFill.style.width = `${pct}%`;
+
+  // Sync Due Review Gate Banner
+  if (sum.due > 0) {
+    learnDueGateBar.classList.remove('hidden');
+    learnDueGateBar.classList.toggle('active-queue', learnInDueQueue);
+    learnDueGateTitle.textContent = learnInDueQueue
+      ? `🧠 Due Review Queue Active · ${sum.due} remaining`
+      : `🧠 ${sum.due} ${learnMode.toUpperCase()} Review${sum.due > 1 ? 's' : ''} Due Today`;
+    learnDueGateSub.textContent = learnInDueQueue
+      ? 'Execute each overdue case cleanly from Blind Recall to push its next review interval forward.'
+      : 'Clear your overdue FSRS retention checks before learning new algorithms.';
+    learnStartDueBtn.classList.toggle('hidden', learnInDueQueue);
+    learnExitDueBtn.classList.toggle('hidden', !learnInDueQueue);
+  } else {
+    learnInDueQueue = false;
+    learnDueGateBar.classList.add('hidden');
+  }
 
   const cur = getCurrentLearnCase();
   learnCaseSelect.innerHTML = learnCaseList
     .map((c, idx) => {
       const prog = getCaseProgress(masteryMap, c.id);
-      const icon = prog.status === 'mastered' ? '✓ ' : prog.status === 'learning' ? '◐ ' : '○ ';
-      return `<option value="${idx}" ${idx === learnCaseIndex ? 'selected' : ''}>${icon}${c.name} (${c.group})</option>`;
+      const icon = isCaseDue(prog) ? '🧠 ' : prog.status === 'mastered' ? '✓ ' : prog.status === 'learning' ? '◐ ' : '○ ';
+      const star = c.isCustom ? ' ★' : '';
+      return `<option value="${idx}" ${idx === learnCaseIndex ? 'selected' : ''}>${icon}${c.name}${star} (${c.group})</option>`;
     })
     .join('');
 
   const prog = getCaseProgress(masteryMap, cur.id);
   const is2Look = BEGINNER_PRESETS[learnMode]?.ids.has(cur.id);
-  learnCaseGroup.textContent = `${learnMode.toUpperCase()} · ${cur.group}${is2Look ? ' · 2-LOOK PRIORITY' : ''} · ${cur.stm} STM (${handStyle})`;
+  learnCaseGroup.textContent = `${learnMode.toUpperCase()} · ${cur.group}${is2Look ? ' · 2-LOOK PRIORITY' : ''}${cur.isCustom ? ' · ★ CUSTOM ALG' : ''} · ${cur.stm} STM (${handStyle})`;
   learnCaseName.textContent = cur.name;
+  learnRecordBtn.textContent = cur.isCustom ? '🎙 Edit My Alg' : '🎙 My Alg';
 
+  const dueLbl = formatDueLabel(prog);
   learnStatusBadge.textContent =
     prog.status === 'mastered'
-      ? `Mastered ✓ (${prog.reps} reps)`
+      ? `Mastered · ${dueLbl}`
       : prog.status === 'learning'
       ? `Learning (${prog.reps}/${learnTargetReps})`
       : 'Not Started';
@@ -1044,7 +1126,13 @@ function completeLearnRep(execSec: number | null) {
   triggerHaptic([18, 35, 32]);
 
   if (learnPeekedThisRep) {
-    learnLiveFeedback.textContent = 'Solved with Peek — repeat cleanly without peeking to advance this rep!';
+    if (wasMastered) {
+      masteryMap[cur.id] = reviewCaseFSRS(prev, 'again', learnTargetReps, execSec);
+      saveMasteryMap(masteryMap);
+      renderEngagementBadges();
+      renderLearnCurriculumChrome();
+    }
+    learnLiveFeedback.textContent = 'Solved with Peek — lapse logged. Repeat cleanly without peeking!';
     showToast('Peek used — try that rep cleanly without peeking');
     learnAutoTimer = window.setTimeout(() => {
       void loadLearnCase();
@@ -1052,25 +1140,75 @@ function completeLearnRep(execSec: number | null) {
     return;
   }
 
+  // Case A: Already Mastered / Due Review -> FSRS stability update
+  if (wasMastered) {
+    const grade: ReviewGrade =
+      execSec !== null && execSec <= 1.85 ? 'easy' : execSec !== null && execSec >= 4.2 ? 'hard' : 'good';
+    const updated = reviewCaseFSRS(prev, grade, learnTargetReps, execSec);
+    masteryMap[cur.id] = updated;
+    saveMasteryMap(masteryMap);
+    renderEngagementBadges();
+    renderLearnCurriculumChrome();
+
+    const nextDueLbl = formatDueLabel(updated);
+    const timeTxt = execSec !== null ? ` (${execSec.toFixed(2)}s)` : '';
+    showToast(`${cur.name} reviewed [${grade.toUpperCase()}]${timeTxt} · ${nextDueLbl}`, true);
+
+    if (learnInDueQueue) {
+      const remainingDue = getDueCasesForMode(masteryMap, learnMode, handStyle);
+      if (remainingDue.length > 0) {
+        learnLiveFeedback.textContent = `Cleared ${cur.name} (${nextDueLbl})! Loading next due case (${remainingDue.length} left)...`;
+        const nextIdx = learnCaseList.findIndex((c) => c.id === remainingDue[0].id);
+        learnAutoTimer = window.setTimeout(() => {
+          if (nextIdx >= 0) learnCaseIndex = nextIdx;
+          void loadLearnCase();
+        }, 780);
+      } else {
+        learnInDueQueue = false;
+        triggerCelebrationBurst();
+        renderLearnCurriculumChrome();
+        showToast(`All ${learnMode.toUpperCase()} due reviews cleared!`, true);
+        learnLiveFeedback.textContent = `All due ${learnMode.toUpperCase()} reviews cleared! You can now unlock new algorithms.`;
+      }
+      return;
+    }
+
+    learnLiveFeedback.textContent = `Clean retention check${timeTxt} · ${nextDueLbl}.`;
+    learnAutoTimer = window.setTimeout(() => {
+      void loadLearnCase();
+    }, 780);
+    return;
+  }
+
+  // Case B: Initial Learning Reps (1..targetReps)
   const nextReps = prev.reps + 1;
-  const nextStatus = nextReps >= learnTargetReps ? 'mastered' : 'learning';
-  const nextBest =
-    execSec !== null ? (prev.bestSec === null ? execSec : Math.min(prev.bestSec, execSec)) : prev.bestSec;
-
-  masteryMap[cur.id] = {
-    status: nextStatus,
-    reps: nextReps,
-    bestSec: nextBest,
-    lastPracticed: Date.now(),
-  };
-  saveMasteryMap(masteryMap);
-  renderLearnCurriculumChrome();
-
-  if (!wasMastered && nextStatus === 'mastered') {
+  if (nextReps >= learnTargetReps) {
+    const masteredProg = reviewCaseFSRS(
+      { ...prev, reps: nextReps - 1 },
+      'good',
+      learnTargetReps,
+      execSec
+    );
+    masteryMap[cur.id] = masteredProg;
+    saveMasteryMap(masteryMap);
+    renderEngagementBadges();
+    renderLearnCurriculumChrome();
     triggerCelebrationBurst();
-    showToast(`${cur.name} Mastered! Added to your Learned Train pool.`, true);
-    learnLiveFeedback.textContent = `Mastered ${cur.name}! Click "Next Unlearned →" or keep drilling.`;
+    showToast(`${cur.name} Mastered! First FSRS review scheduled in 1d.`, true);
+    learnLiveFeedback.textContent = `Mastered ${cur.name}! First retention check is due tomorrow.`;
   } else {
+    const nextBest =
+      execSec !== null ? (prev.bestSec === null ? execSec : Math.min(prev.bestSec, execSec)) : prev.bestSec;
+    masteryMap[cur.id] = {
+      ...prev,
+      status: 'learning',
+      reps: nextReps,
+      bestSec: nextBest,
+      lastPracticed: Date.now(),
+    };
+    saveMasteryMap(masteryMap);
+    renderLearnCurriculumChrome();
+
     const timeTxt = execSec !== null ? ` in ${execSec.toFixed(2)}s` : '';
     const isSelfLoop = learnSetupPlan?.kind === 'self';
     showToast(`Rep ${nextReps}/${learnTargetReps} complete${timeTxt}!`, true);
@@ -1083,10 +1221,27 @@ function completeLearnRep(execSec: number | null) {
   }
 }
 
+function updateCustomAlgVerification() {
+  const cur = getCurrentLearnCase();
+  const canonical = CASE_BANK[learnMode].find((c) => c.id === cur.id) ?? cur;
+  const res = validateAlgForCase(learnMode, canonical.setup, learnCustomInput.value);
+  learnCustomVerify.textContent = res.reason;
+  learnCustomVerify.classList.toggle('valid', res.valid);
+  learnCustomVerify.classList.toggle('invalid', !res.valid && learnCustomInput.value.trim().length > 0);
+  learnRecSaveBtn.disabled = !res.valid;
+}
+
 function handleLearnMove(displayMove: string, hardwareMove: string) {
   if (manualMode) return;
   hardwareFacelets = applyMove(hardwareFacelets, hardwareMove);
   cube3d.animateMove(displayMove, getCurrentDisplayFacelets());
+
+  if (learnRecording) {
+    learnRecordedMoves = pushCompressedMove(learnRecordedMoves, displayMove);
+    learnCustomInput.value = learnRecordedMoves.join(' ');
+    updateCustomAlgVerification();
+    return;
+  }
 
   if (learnPhase === 'SCRAMBLE') {
     // Smart Alg Setup tracking (Partner Alg / Self-Loop Blind Setup / Clean Inverse)
@@ -1329,10 +1484,15 @@ function renderSubsetBar() {
   subsetBar.classList.remove('hidden');
   trainLearnBtn.classList.remove('hidden');
 
+  const dueCount = getDueCasesForMode(masteryMap, curMode, handStyle).length;
+  subsetDueBtn.classList.toggle('hidden', dueCount === 0);
+  subsetDueBtn.textContent = `Due (${dueCount})`;
+  subsetDueBtn.classList.toggle('active-pill', activeDueOnly[curMode] && dueCount > 0);
+
   const learnedCount = getLearnedCasesForMode(curMode).length;
   subsetLearnedBtn.classList.remove('hidden');
   subsetLearnedBtn.textContent = `Learned (${learnedCount})`;
-  subsetLearnedBtn.classList.toggle('active-pill', activeLearnedOnly[curMode] && learnedCount > 0);
+  subsetLearnedBtn.classList.toggle('active-pill', activeLearnedOnly[curMode] && !activeDueOnly[curMode] && learnedCount > 0);
 
   const preset = BEGINNER_PRESETS[curMode];
   if (preset) {
@@ -1352,7 +1512,7 @@ function renderSubsetBar() {
   subsetPills.innerHTML = groups
     .map(({ group, count }) => {
       const isActive =
-        !activeLearnedOnly[curMode] && !active2LookPreset[curMode] && (active.size === 0 || active.has(group));
+        !activeDueOnly[curMode] && !activeLearnedOnly[curMode] && !active2LookPreset[curMode] && (active.size === 0 || active.has(group));
       return `<button data-group="${group}" class="${isActive ? 'active' : ''}">${group} (${count})</button>`;
     })
     .join('');
@@ -1769,7 +1929,7 @@ async function prepareNextCase(forcedCase?: TrainerCase) {
     const pool = getFilteredPool(mode);
     const picked = forcedCase
       ? getStyledCase(forcedCase, handStyle)
-      : pickSmartCase(pool, history, currentCaseId, smartSRS);
+      : pickSmartCase(pool, history, currentCaseId, smartSRS, masteryMap);
     currentTrainCase = picked;
     const preAuf = mode === 'zbls' || mode === 'f2l' ? '' : ['', 'U', "U'", 'U2'][Math.floor(Math.random() * 4)];
     currentSetupFromSolved = preAuf ? `${picked.setup} ${preAuf}` : picked.setup;
@@ -2066,6 +2226,23 @@ function handleMove(displayMove: string, hardwareMove: string, rawPacket?: MoveP
       telemetryTimeline.innerHTML = renderSplitTimelineHTML(tel.splits, false);
       telemetryCard.classList.remove('hidden');
 
+      // Auto-update FSRS spaced repetition schedule if this Train alg is already mastered
+      if (!isInspMode && masteryMap[currentCaseId]?.status === 'mastered') {
+        const grade: ReviewGrade =
+          tel.pauses >= 2 || preSec > 4.0
+            ? 'hard'
+            : tel.pauses === 0 && preSec <= 1.6
+            ? 'easy'
+            : 'good';
+        masteryMap[currentCaseId] = reviewCaseFSRS(
+          getCaseProgress(masteryMap, currentCaseId),
+          grade,
+          learnTargetReps,
+          execSec
+        );
+        saveMasteryMap(masteryMap);
+      }
+
       recordAndCelebrate({
         id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
         ts: Date.now(),
@@ -2224,6 +2401,7 @@ function hydrateControlsFromSettings() {
   smartSetupToggle.checked = smartAlgSetup;
   autoNextToggle.checked = autoChain;
   srsToggle.checked = smartSRS;
+  dueGateToggle.checked = strictDueGate;
   soundToggle.checked = soundFX.enabled;
   cnToggle.checked = colorNeutral;
   aufToggle.checked = strictAUF;
@@ -2331,7 +2509,32 @@ document.getElementById('learn-next-btn')!.addEventListener('click', () => {
   void loadLearnCase();
 });
 
+navDuePill.addEventListener('click', () => {
+  const modes: AlgMode[] = ['f2l', 'oll', 'pll', 'zbls', 'zbll'];
+  for (const m of modes) {
+    if (getDueCasesForMode(masteryMap, m, handStyle).length > 0) {
+      openLearnDojo(m, undefined, true);
+      return;
+    }
+  }
+});
+
+learnStartDueBtn.addEventListener('click', () => openLearnDojo(learnMode, undefined, true));
+
+learnExitDueBtn.addEventListener('click', () => {
+  learnInDueQueue = false;
+  renderLearnCurriculumChrome();
+  showToast('Exited Due Queue — browsing freely');
+});
+
 document.getElementById('learn-next-unseen-btn')!.addEventListener('click', () => {
+  const dueNow = getDueCasesForMode(masteryMap, learnMode, handStyle);
+  if (strictDueGate && dueNow.length > 0 && !learnInDueQueue) {
+    showToast(`Clear ${dueNow.length} due ${learnMode.toUpperCase()} review${dueNow.length > 1 ? 's' : ''} first (or disable Gate in Settings)`);
+    openLearnDojo(learnMode, undefined, true);
+    return;
+  }
+  learnInDueQueue = false;
   for (let offset = 1; offset <= learnCaseList.length; offset++) {
     const idx = (learnCaseIndex + offset) % learnCaseList.length;
     if (getCaseProgress(masteryMap, learnCaseList[idx].id).status !== 'mastered') {
@@ -2341,6 +2544,72 @@ document.getElementById('learn-next-unseen-btn')!.addEventListener('click', () =
     }
   }
   showToast(`All ${learnMode.toUpperCase()} cases mastered!`, true);
+});
+
+// Custom Algorithm Recorder Studio listeners
+learnRecordBtn.addEventListener('click', () => {
+  learnRecording = !learnRecording;
+  learnRecordedMoves = [];
+  learnRecorderCard.classList.toggle('hidden', !learnRecording);
+  if (learnRecording) {
+    const cur = getCurrentLearnCase();
+    const existingCustom = getCustomAlg(cur.id);
+    learnCustomInput.value = existingCustom ?? '';
+    learnRecResetBtn.classList.toggle('hidden', !existingCustom);
+    learnRecStatus.textContent = conn
+      ? '● Live Smart Cube Capture ON'
+      : 'Manual Edit Mode (Connect cube for live capture)';
+    updateCustomAlgVerification();
+  }
+});
+
+learnCustomInput.addEventListener('input', () => {
+  learnRecordedMoves = learnCustomInput.value.trim().split(/\s+/).filter(Boolean);
+  updateCustomAlgVerification();
+});
+
+document.getElementById('learn-rec-clear-btn')!.addEventListener('click', () => {
+  learnRecordedMoves = [];
+  learnCustomInput.value = '';
+  updateCustomAlgVerification();
+});
+
+document.getElementById('learn-rec-close-btn')!.addEventListener('click', () => {
+  learnRecording = false;
+  learnRecordedMoves = [];
+  learnRecorderCard.classList.add('hidden');
+});
+
+learnRecSaveBtn.addEventListener('click', () => {
+  const cur = getCurrentLearnCase();
+  const canonical = CASE_BANK[learnMode].find((c) => c.id === cur.id) ?? cur;
+  const check = validateAlgForCase(learnMode, canonical.setup, learnCustomInput.value);
+  if (!check.valid) return;
+
+  setCustomAlg(cur.id, check.normalizedAlg);
+  invalidateAlgGraphCache();
+  learnRecording = false;
+  learnRecordedMoves = [];
+  learnRecorderCard.classList.add('hidden');
+  learnCaseList = getOrderedLearnCases(learnMode, handStyle);
+  const newIdx = learnCaseList.findIndex((c) => c.id === cur.id);
+  if (newIdx >= 0) learnCaseIndex = newIdx;
+  showToast(`Saved your custom alg for ${cur.name}!`, true);
+  void loadLearnCase();
+});
+
+learnRecResetBtn.addEventListener('click', () => {
+  const cur = getCurrentLearnCase();
+  deleteCustomAlg(cur.id);
+  invalidateAlgGraphCache();
+  learnRecording = false;
+  learnRecordedMoves = [];
+  learnRecorderCard.classList.add('hidden');
+  learnCaseList = getOrderedLearnCases(learnMode, handStyle);
+  const newIdx = learnCaseList.findIndex((c) => c.id === cur.id);
+  if (newIdx >= 0) learnCaseIndex = newIdx;
+  showToast(`Restored default alg for ${cur.name}`);
+  void loadLearnCase();
 });
 
 learnSwitchPartnerBtn.addEventListener('click', () => {
@@ -2462,10 +2731,23 @@ document.getElementById('mode-tabs')!.addEventListener('click', (e) => {
   void prepareNextCase();
 });
 
+subsetDueBtn.addEventListener('click', () => {
+  if (mode === 'full' || mode === 'cross' || mode === 'xcross') return;
+  const due = getDueCasesForMode(masteryMap, mode, handStyle);
+  if (due.length === 0) return;
+  activeDueOnly[mode] = !activeDueOnly[mode];
+  activeLearnedOnly[mode] = false;
+  active2LookPreset[mode] = false;
+  selectedSubsets[mode].clear();
+  void prepareNextCase();
+});
+
 subsetPills.addEventListener('click', (e) => {
   if (mode === 'full' || mode === 'cross' || mode === 'xcross') return;
   const btn = (e.target as HTMLElement).closest('button[data-group]') as HTMLButtonElement | null;
   if (!btn) return;
+  activeDueOnly[mode] = false;
+  activeDueOnly[mode] = false;
   active2LookPreset[mode] = false;
   activeLearnedOnly[mode] = false;
   const grp = btn.dataset.group!;
@@ -2489,6 +2771,7 @@ subsetLearnedBtn.addEventListener('click', () => {
     return;
   }
   activeLearnedOnly[mode] = !activeLearnedOnly[mode];
+  activeDueOnly[mode] = false;
   active2LookPreset[mode] = false;
   selectedSubsets[mode].clear();
   void prepareNextCase();
@@ -2497,6 +2780,7 @@ subsetLearnedBtn.addEventListener('click', () => {
 subset2LookBtn.addEventListener('click', () => {
   if (mode === 'full' || mode === 'cross' || mode === 'xcross') return;
   active2LookPreset[mode] = !active2LookPreset[mode];
+  activeDueOnly[mode] = false;
   activeLearnedOnly[mode] = false;
   selectedSubsets[mode].clear();
   void prepareNextCase();
@@ -2709,6 +2993,11 @@ metroBpmQuick.addEventListener('change', () => setMetronome(metronomeEnabled, Nu
 metroBpmSelect.addEventListener('change', () => setMetronome(metronomeEnabled, Number(metroBpmSelect.value)));
 autoNextToggle.addEventListener('change', () => { autoChain = autoNextToggle.checked; persistSettings(); });
 srsToggle.addEventListener('change', () => { smartSRS = srsToggle.checked; persistSettings(); });
+dueGateToggle.addEventListener('change', () => {
+  strictDueGate = dueGateToggle.checked;
+  persistSettings();
+  if (activePage === 'learn') renderLearnCurriculumChrome();
+});
 soundToggle.addEventListener('change', () => { soundFX.enabled = soundToggle.checked; persistSettings(); });
 cnToggle.addEventListener('change', () => { colorNeutral = cnToggle.checked; persistSettings(); });
 aufToggle.addEventListener('change', () => { strictAUF = aufToggle.checked; persistSettings(); });
@@ -2722,7 +3011,7 @@ macInput.addEventListener('change', persistSettings);
 // JSON Backup Export & Restore
 const backupFileInput = document.getElementById('backup-file-input') as HTMLInputElement;
 document.getElementById('backup-export-btn')!.addEventListener('click', () => {
-  const json = exportBackupJSON(history, loadSettings());
+  const json = exportBackupJSON(history, loadSettings(), masteryMap, loadCustomAlgs());
   const blob = new Blob([json], { type: 'application/json;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -2745,9 +3034,17 @@ backupFileInput.addEventListener('change', async () => {
     if (imported.settings) {
       saveSettings({ ...loadSettings(), ...imported.settings });
     }
+    if (imported.mastery) {
+      masteryMap = imported.mastery;
+      saveMasteryMap(masteryMap);
+    }
+    if (imported.customAlgs) {
+      saveCustomAlgs(imported.customAlgs);
+      invalidateAlgGraphCache();
+    }
     renderEngagementBadges();
     renderHomeDashboard();
-    showToast(`Restored ${history.length} solves from backup!`, true);
+    showToast(`Restored ${history.length} solves, FSRS mastery & custom algs!`, true);
   } catch (err) {
     console.error(err);
     showToast('Invalid backup file');

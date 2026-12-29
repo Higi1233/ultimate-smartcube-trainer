@@ -5,6 +5,7 @@ import zbllRaw from '../data/zbll.json';
 import zblsRaw from '../data/zbls.json';
 import { invertAlg } from './cubeEngine';
 import { scoreAlgorithm, type HandStyle } from './algScorer';
+import { getCustomAlg } from './customAlgs';
 
 export type AlgMode = Exclude<TrainerMode, 'full' | 'cross' | 'xcross'>;
 
@@ -17,9 +18,9 @@ export interface TrainerCase {
   alt?: string;
   stm: number;
   smoothness: number;
+  isCustom?: boolean;
 }
 
-// Curated Beginner Presets: Basic F2L (10), 2-Look OLL (10), and 2-Look PLL (6)
 export const BEGINNER_PRESETS: Partial<Record<AlgMode, { label: string; ids: Set<string> }>> = {
   f2l: {
     label: 'Basic F2L (10)',
@@ -65,10 +66,25 @@ export const CASE_BANK: Record<AlgMode, TrainerCase[]> = {
   zbll: hydrate(zbllRaw as AlgCaseEntry[]),
 };
 
+// Applies user's saved Custom Alg first; otherwise picks the best RH/LH/OH ranked alg
 export function getStyledCase(c: TrainerCase, style: HandStyle): TrainerCase {
+  const custom = getCustomAlg(c.id);
+  if (custom) {
+    const customScore = scoreAlgorithm(custom, style);
+    return {
+      ...c,
+      hint: custom,
+      alt: c.hint,
+      setup: invertAlg(custom),
+      stm: customScore.stm,
+      smoothness: customScore.smoothnessRating,
+      isCustom: true,
+    };
+  }
+
   const primaryScore = scoreAlgorithm(c.hint, style);
   if (!c.alt) {
-    return { ...c, stm: primaryScore.stm, smoothness: primaryScore.smoothnessRating };
+    return { ...c, stm: primaryScore.stm, smoothness: primaryScore.smoothnessRating, isCustom: false };
   }
   const altScore = scoreAlgorithm(c.alt, style);
   if (altScore.totalScore < primaryScore.totalScore) {
@@ -78,9 +94,10 @@ export function getStyledCase(c: TrainerCase, style: HandStyle): TrainerCase {
       alt: c.hint,
       stm: altScore.stm,
       smoothness: altScore.smoothnessRating,
+      isCustom: false,
     };
   }
-  return { ...c, stm: primaryScore.stm, smoothness: primaryScore.smoothnessRating };
+  return { ...c, stm: primaryScore.stm, smoothness: primaryScore.smoothnessRating, isCustom: false };
 }
 
 export function getGroupsForMode(mode: AlgMode): { group: string; count: number }[] {

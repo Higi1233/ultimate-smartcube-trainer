@@ -248,6 +248,10 @@ interface AlgGraphCache {
 
 const graphCache = new Map<string, AlgGraphCache>();
 
+export function invalidateAlgGraphCache() {
+  graphCache.clear();
+}
+
 function getAlgGraph(mode: AlgMode, style: HandStyle): AlgGraphCache {
   const key = `${mode}:${style}`;
   const cached = graphCache.get(key);

@@ -4,6 +4,8 @@ import type { TargetSlotOption } from './xcrossGen';
 import type { HandStyle } from './algScorer';
 import type { MoveSplit } from './telemetry';
 import type { CfopStageSplit } from './cfopTracker';
+import type { CaseProgress } from './algLearn';
+import type { CustomAlgMap } from './customAlgs';
 
 export type ColorPalette = 'standard' | 'high-contrast';
 
@@ -52,6 +54,7 @@ export interface AppSettings {
   blindExecute: boolean;
   metronomeEnabled: boolean;
   metronomeBpm: number;
+  strictDueGate: boolean;
 }
 
 const SETTINGS_KEY = 'smartcube_trainer_settings_v2';
@@ -81,6 +84,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   blindExecute: false,
   metronomeEnabled: false,
   metronomeBpm: 180,
+  strictDueGate: true,
 };
 
 export function loadSettings(): AppSettings {
@@ -124,14 +128,21 @@ export function saveHistory(records: SolveRecord[]) {
   }
 }
 
-export function exportBackupJSON(records: SolveRecord[], currentSettings: AppSettings): string {
+export function exportBackupJSON(
+  records: SolveRecord[],
+  currentSettings: AppSettings,
+  mastery?: Record<string, CaseProgress>,
+  customAlgs?: CustomAlgMap
+): string {
   return JSON.stringify(
     {
       app: 'SmartCube Studio',
-      version: 2,
+      version: 3,
       exportedAt: new Date().toISOString(),
       settings: currentSettings,
       history: records,
+      mastery: mastery ?? {},
+      customAlgs: customAlgs ?? {},
     },
     null,
     2
@@ -141,6 +152,8 @@ export function exportBackupJSON(records: SolveRecord[], currentSettings: AppSet
 export function importBackupJSON(rawText: string): {
   history: SolveRecord[];
   settings?: Partial<AppSettings>;
+  mastery?: Record<string, CaseProgress>;
+  customAlgs?: CustomAlgMap;
 } {
   const parsed = JSON.parse(rawText);
   if (!parsed || !Array.isArray(parsed.history)) {
@@ -158,6 +171,8 @@ export function importBackupJSON(rawText: string): {
   return {
     history: validHistory.slice(0, MAX_HISTORY),
     settings: parsed.settings && typeof parsed.settings === 'object' ? parsed.settings : undefined,
+    mastery: parsed.mastery && typeof parsed.mastery === 'object' ? parsed.mastery : undefined,
+    customAlgs: parsed.customAlgs && typeof parsed.customAlgs === 'object' ? parsed.customAlgs : undefined,
   };
 }
 
@@ -198,7 +213,8 @@ export function pickSmartCase<T extends { id: string }>(
   pool: T[],
   records: SolveRecord[],
   lastCaseId: string,
-  useSmartSRS: boolean
+  useSmartSRS: boolean,
+  masteryMap?: Record<string, CaseProgress>
 ): T {
   const candidates = pool.length > 1 ? pool.filter((c) => c.id !== lastCaseId) : pool;
   if (!useSmartSRS || candidates.length <= 1) {
@@ -213,7 +229,12 @@ export function pickSmartCase<T extends { id: string }>(
     perCase.set(r.caseId, cur);
   }
 
+  const now = Date.now();
   const weights = candidates.map((c) => {
+    const prog = masteryMap?.[c.id];
+    if (prog && prog.status === 'mastered' && (prog.dueAt ?? 0) > 0 && (prog.dueAt ?? 0) <= now) {
+      return 12.0; // Strongly prioritize FSRS due reviews
+    }
     const stat = perCase.get(c.id);
     if (!stat) return 4.5;
     const avg = stat.sum / stat.count;
