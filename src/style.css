@@ -1114,3 +1114,176 @@ button.active-pill {
   color: var(--emerald);
   opacity: 0.65;
 }
+
+/* =========================================================
+   PATCH 5: MOVE-BY-MOVE TELEMETRY, WCA 15s, BLIND & METRONOME
+   ========================================================= */
+.pro-drill-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+}
+.metro-pill-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.metro-select {
+  padding: 5px 9px;
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  border-radius: 8px;
+}
+body.zen-mode .pro-drill-bar { display: none !important; }
+
+/* WCA Inspection Timer Color States */
+.timer-display.insp-warn {
+  color: var(--amber);
+  text-shadow: 0 6px 28px rgba(251, 191, 36, 0.35);
+}
+.timer-display.insp-danger {
+  color: var(--red);
+  text-shadow: 0 6px 28px rgba(248, 113, 113, 0.42);
+}
+
+/* Blind Execute Frosted Mask */
+.cube-viewport.blind-masked #cube-mount {
+  filter: blur(18px) brightness(0.25);
+  transition: filter 0.16s ease;
+}
+.blind-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: rgba(6, 9, 16, 0.56);
+  backdrop-filter: blur(10px);
+  text-align: center;
+  pointer-events: none;
+}
+.blind-overlay strong {
+  font-family: var(--mono);
+  font-size: 0.96rem;
+  letter-spacing: 0.18em;
+  color: var(--cyan);
+}
+.blind-overlay span {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+/* Move-by-Move Telemetry & Regrip Split Timeline */
+.telemetry-card {
+  padding: 13px 15px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  animation: fadeIn 0.2s ease;
+}
+.telemetry-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 0.8rem;
+}
+.telemetry-head strong {
+  color: var(--text);
+  letter-spacing: 0.01em;
+}
+.telemetry-summary {
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  color: var(--cyan);
+}
+
+.tl-bar {
+  display: flex;
+  width: 100%;
+  height: 9px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(148, 163, 184, 0.12);
+  gap: 2px;
+}
+.tl-bar.compact {
+  height: 6px;
+  margin-top: 3px;
+}
+.tl-seg {
+  height: 100%;
+  min-width: 4px;
+  border-radius: 3px;
+}
+.tl-seg.seg-fast { background: linear-gradient(90deg, #22d3ee, #34d399); }
+.tl-seg.seg-regrip { background: var(--amber); }
+.tl-seg.seg-pause { background: var(--red); }
+
+.split-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.split-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  font-family: var(--mono);
+  background: rgba(30, 41, 59, 0.72);
+  border: 1px solid var(--border);
+}
+.split-chip strong { font-size: 0.84rem; color: var(--text); }
+.split-chip em { font-style: normal; font-size: 0.7rem; color: var(--muted); }
+.split-chip.regrip {
+  background: rgba(251, 191, 36, 0.13);
+  border-color: rgba(251, 191, 36, 0.45);
+}
+.split-chip.regrip em { color: var(--amber); font-weight: 700; }
+.split-chip.pause {
+  background: rgba(248, 113, 113, 0.15);
+  border-color: rgba(248, 113, 113, 0.5);
+}
+.split-chip.pause em { color: var(--red); font-weight: 700; }
+
+.penalty-badge {
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(248, 113, 113, 0.18);
+  color: var(--red);
+  margin-left: 5px;
+}
+.rhythm-tag {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: var(--emerald);
+}
+
+@media (max-width: 768px) {
+  .pro-drill-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding: 7px 9px;
+  }
+  .pro-drill-bar::-webkit-scrollbar { display: none; }
+  .pro-drill-bar > * { flex: 0 0 auto; }
+}

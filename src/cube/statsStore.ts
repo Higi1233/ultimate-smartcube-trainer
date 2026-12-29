@@ -2,6 +2,7 @@
 import type { OrientationMode } from './cubeEngine';
 import type { TargetSlotOption } from './xcrossGen';
 import type { HandStyle } from './algScorer';
+import type { MoveSplit } from './telemetry';
 
 export type ColorPalette = 'standard' | 'high-contrast';
 
@@ -20,6 +21,9 @@ export interface SolveRecord {
   refAlg: string;
   targetDepth?: number;
   startDisplayFacelets: string;
+  moveSplits?: MoveSplit[];
+  rhythmScore?: number | null;
+  inspPenalty?: '+2' | 'DNF';
 }
 
 export interface AppSettings {
@@ -41,6 +45,10 @@ export interface AppSettings {
   handStyle: HandStyle;
   colorPalette: ColorPalette;
   smartAlgSetup: boolean;
+  wcaInspection: boolean;
+  blindExecute: boolean;
+  metronomeEnabled: boolean;
+  metronomeBpm: number;
 }
 
 const SETTINGS_KEY = 'smartcube_trainer_settings_v2';
@@ -66,6 +74,10 @@ export const DEFAULT_SETTINGS: AppSettings = {
   handStyle: 'RH',
   colorPalette: 'standard',
   smartAlgSetup: true,
+  wcaInspection: false,
+  blindExecute: false,
+  metronomeEnabled: false,
+  metronomeBpm: 180,
 };
 
 export function loadSettings(): AppSettings {
@@ -133,7 +145,12 @@ export function importBackupJSON(rawText: string): {
   }
   const validHistory: SolveRecord[] = parsed.history.filter(
     (r: unknown): r is SolveRecord =>
-      Boolean(r && typeof r === 'object' && typeof (r as SolveRecord).id === 'string' && typeof (r as SolveRecord).headlineSec === 'number')
+      Boolean(
+        r &&
+          typeof r === 'object' &&
+          typeof (r as SolveRecord).id === 'string' &&
+          typeof (r as SolveRecord).headlineSec === 'number'
+      )
   );
   return {
     history: validHistory.slice(0, MAX_HISTORY),

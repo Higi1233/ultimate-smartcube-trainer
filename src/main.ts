@@ -1,6 +1,7 @@
 ﻿import './style.css';
 import type { GanCubeConnection, GanCubeEvent } from 'gan-web-bluetooth';
-import { connectGanI4, cubeTimestampLinearFit, isWebBluetoothSupported } from './cube/ganConnection';
+import { connectGanI4, isWebBluetoothSupported } from './cube/ganConnection';
+import { computeSolveTelemetry, renderSplitTimelineHTML, type RawTurnSample } from './cube/telemetry';
 import { checkGoal, type TrainerMode } from './cube/goalDetectors';
 import {
   advanceScrambleQueue,
@@ -81,6 +82,11 @@ let colorNeutral = settings.colorNeutral;
 let strictAUF = settings.strictAUF;
 let autoChain = settings.autoChain;
 let smartAlgSetup = settings.smartAlgSetup;
+let wcaInspection = settings.wcaInspection;
+let blindExecute = settings.blindExecute;
+let metronomeEnabled = settings.metronomeEnabled;
+let metronomeBpm = settings.metronomeBpm;
+let inspCueStage = 0;
 let smartSRS = settings.smartSRS;
 let dailyGoal = settings.dailyGoal;
 let showSim = settings.showSim;
@@ -163,8 +169,7 @@ let firstMoveAt = 0;
 let rafId = 0;
 let autoNextTimer: number | null = null;
 let solveMoves: string[] = [];
-let solveHardwarePackets: MovePacket[] = [];
-let solveLocalTimestamps: number[] = [];
+let solveTurnSamples: RawTurnSample[] = [];
 
 // Manual Stackmat Timer hold state
 let manualHoldTimer: number | null = null;
@@ -213,6 +218,18 @@ const simToggle = document.getElementById('sim-toggle') as HTMLInputElement;
 const simDrawer = document.getElementById('sim-drawer')!;
 const manualQuickBtn = document.getElementById('manual-quick-btn') as HTMLButtonElement;
 const manualPadBtn = document.getElementById('manual-pad-btn') as HTMLButtonElement;
+const wcaQuickBtn = document.getElementById('wca-quick-btn') as HTMLButtonElement;
+const blindQuickBtn = document.getElementById('blind-quick-btn') as HTMLButtonElement;
+const metroQuickBtn = document.getElementById('metro-quick-btn') as HTMLButtonElement;
+const metroBpmQuick = document.getElementById('metro-bpm-quick') as HTMLSelectElement;
+const wcaToggle = document.getElementById('wca-toggle') as HTMLInputElement;
+const blindToggle = document.getElementById('blind-toggle') as HTMLInputElement;
+const metroToggle = document.getElementById('metro-toggle') as HTMLInputElement;
+const metroBpmSelect = document.getElementById('metro-bpm-select') as HTMLSelectElement;
+const blindOverlay = document.getElementById('blind-overlay')!;
+const telemetryCard = document.getElementById('telemetry-card')!;
+const telemetrySummary = document.getElementById('telemetry-summary')!;
+const telemetryTimeline = document.getElementById('telemetry-timeline')!;
 
 const xcrossBar = document.getElementById('xcross-bar')!;
 const slotCtxGroup = document.getElementById('slot-ctx-group')!;
@@ -319,6 +336,10 @@ function persistSettings() {
     handStyle,
     colorPalette,
     smartAlgSetup,
+    wcaInspection,
+    blindExecute,
+    metronomeEnabled,
+    metronomeBpm,
   });
 }
 
@@ -328,6 +349,7 @@ function syncManualUI() {
   manualQuickBtn.textContent = manualMode ? 'Manual: ON' : 'Manual Timer';
   manualPadBtn.classList.toggle('hidden', !manualMode);
   learnManualDoneBtn.classList.toggle('hidden', !manualMode);
+  syncProDrillUI();
   if (!manualMode) {
     manualPadBtn.className = 'manual-pad hidden';
   } else if (phase === 'SOLVING') {
@@ -337,6 +359,29 @@ function syncManualUI() {
     manualPadBtn.className = 'manual-pad';
     manualPadBtn.textContent = 'Hold Spacebar or Press & Hold Here to Start';
   }
+}
+
+function syncProDrillUI() {
+  wcaQuickBtn.classList.toggle('active-pill', wcaInspection);
+  blindQuickBtn.classList.toggle('active-pill', blindExecute);
+  metroQuickBtn.classList.toggle('active-pill', metronomeEnabled);
+  metroQuickBtn.textContent = metronomeEnabled ? `♩ ${metronomeBpm} BPM` : '♩ Metronome';
+  metroBpmQuick.value = String(metronomeBpm);
+  wcaToggle.checked = wcaInspection;
+  blindToggle.checked = blindExecute;
+  metroToggle.checked = metronomeEnabled;
+  metroBpmSelect.value = String(metronomeBpm);
+}
+
+function syncBlindAndMetronome() {
+  const shouldMask = blindExecute && activePage === 'train' && phase === 'SOLVING';
+  cubeViewport.classList.toggle('blind-masked', shouldMask);
+  blindOverlay.classList.toggle('hidden', !shouldMask);
+
+  const shouldTick =
+    metronomeEnabled && activePage === 'train' && (phase === 'READY' || phase === 'SOLVING');
+  if (shouldTick) soundFX.startMetronome(metronomeBpm);
+  else soundFX.stopMetronome();
 }
 
 function mountCubeForPage(page: PageId) {
@@ -378,6 +423,7 @@ function navigateTo(page: PageId) {
   }
 
   mountCubeForPage(page);
+  syncBlindAndMetronome();
 
   if (page === 'home') renderHomeDashboard();
   if (page === 'library') renderLibrary();
@@ -1161,7 +1207,10 @@ function renderStatsPage() {
           ? `Insp ${r.preSec.toFixed(2)}s · ${r.moves.length}m HTM${optMark} (${r.tps.toFixed(2)} TPS)`
           : `Recog ${r.preSec.toFixed(2)}s · Exec ${r.execSec.toFixed(2)}s · ${r.moves.length}m (${r.tps.toFixed(2)} TPS)`;
       const refLabel = isCrossLike ? 'Optimal' : 'Best';
-      const pauseTag = r.pauses > 0 ? `<span class="pause-tag">${r.pauses} pause${r.pauses > 1 ? 's' : ''} >300ms</span>` : '<span></span>';
+      const pauseTag = r.pauses > 0 ? `<span class="pause-tag">${r.pauses} stall${r.pauses > 1 ? 's' : ''} >300ms</span>` : '';
+      const rhythmTag = typeof r.rhythmScore === 'number' ? `<span class="rhythm-tag">♩ ${r.rhythmScore}%</span>` : '';
+      const penBadge = r.inspPenalty ? `<span class="penalty-badge">${r.inspPenalty}</span>` : '';
+      const compactBar = r.moveSplits && r.moveSplits.length > 1 ? renderSplitTimelineHTML(r.moveSplits, true) : '';
       const replayBtn =
         r.moves.length > 0
           ? `<button class="ghost sm" data-replay-id="${r.id}">▶ Replay 3D</button>`
@@ -1171,13 +1220,14 @@ function renderStatsPage() {
         <div class="history-item">
           <div class="history-top">
             <span>${r.caseName}</span>
-            <span class="history-time">${r.headlineSec.toFixed(2)}s</span>
+            <span class="history-time">${r.headlineSec.toFixed(2)}s${penBadge}</span>
           </div>
           <div class="history-sub">${preLine}</div>
           ${r.moves.length > 0 ? `<div class="history-sub">You: ${r.moves.join(' ')}</div>` : ''}
           <div class="history-sub">${refLabel}: ${r.refAlg}</div>
+          ${compactBar}
           <div class="history-actions">
-            ${pauseTag}
+            <span style="display:flex;gap:8px;align-items:center">${pauseTag}${rhythmTag}</span>
             ${replayBtn}
           </div>
         </div>
@@ -1348,21 +1398,60 @@ function setPhase(next: Phase) {
   phasePill.className = 'phase-pill';
   if (next === 'READY') phasePill.classList.add('ready');
   if (next === 'SOLVING' || next === 'SOLVED') phasePill.classList.add('solving');
+  if (next !== 'READY') {
+    timerDisplay.classList.remove('insp-warn', 'insp-danger');
+  }
   syncManualUI();
+  syncBlindAndMetronome();
 }
 
 function tickReady() {
-  if (phase !== 'READY' || manualMode) return;
+  if (phase !== 'READY') return;
+  if (manualMode && !wcaInspection) return;
   const elapsed = (performance.now() - readyAt) / 1000;
   mRecog.textContent = `${elapsed.toFixed(1)}s`;
+
+  if (wcaInspection) {
+    if (elapsed < 15) {
+      const rem = Math.max(1, Math.ceil(15 - elapsed));
+      timerDisplay.textContent = String(rem);
+      timerDisplay.classList.toggle('insp-warn', elapsed >= 8 && elapsed < 12);
+      timerDisplay.classList.toggle('insp-danger', elapsed >= 12);
+    } else if (elapsed < 17) {
+      timerDisplay.textContent = '+2';
+      timerDisplay.classList.remove('insp-warn');
+      timerDisplay.classList.add('insp-danger');
+    } else {
+      timerDisplay.textContent = 'DNF';
+      timerDisplay.classList.remove('insp-warn');
+      timerDisplay.classList.add('insp-danger');
+    }
+
+    if (elapsed >= 8 && inspCueStage < 1) {
+      inspCueStage = 1;
+      soundFX.playInspectionCue('8s');
+      triggerHaptic(30);
+    } else if (elapsed >= 12 && inspCueStage < 2) {
+      inspCueStage = 2;
+      soundFX.playInspectionCue('12s');
+      triggerHaptic([25, 30, 25]);
+    } else if (elapsed >= 15 && inspCueStage < 3) {
+      inspCueStage = 3;
+      soundFX.playInspectionCue('over');
+      triggerHaptic([45, 35, 45]);
+    }
+  }
+
   rafId = requestAnimationFrame(tickReady);
 }
 
 function resetSolveTelemetry() {
   solveMoves = [];
-  solveHardwarePackets = [];
-  solveLocalTimestamps = [];
+  solveTurnSamples = [];
+  inspCueStage = 0;
   timerDisplay.textContent = '0.00';
+  timerDisplay.classList.remove('insp-warn', 'insp-danger');
+  telemetryCard.classList.add('hidden');
   mRecog.textContent = '—';
   mExec.textContent = '—';
   mMoves.textContent = '0';
@@ -1465,8 +1554,10 @@ async function rechainCurrentTarget(forceKociemba = false) {
       startDisplayFacelets = targetDisplay;
       if (activePage === 'train') cube3d.setFacelets(targetDisplay);
       readyAt = performance.now();
+      inspCueStage = 0;
       setPhase('READY');
       renderScrambleBar();
+      if (wcaInspection) tickReady();
       liveAlgEl.textContent = 'Apply the smart algorithm setup above, then hold Spacebar or the pad below.';
       return;
     }
@@ -1516,8 +1607,10 @@ async function rechainCurrentTarget(forceKociemba = false) {
     startDisplayFacelets = targetDisplay;
     if (activePage === 'train') cube3d.setFacelets(targetDisplay);
     readyAt = performance.now();
+    inspCueStage = 0;
     setPhase('READY');
     renderScrambleBar();
+    if (wcaInspection) tickReady();
     liveAlgEl.textContent = 'Scramble your cube using the moves above, then hold Spacebar or the pad below.';
     return;
   }
@@ -1624,34 +1717,7 @@ function tickTimer() {
   rafId = requestAnimationFrame(tickTimer);
 }
 
-function computePrecisionMetrics(fallbackExecSec: number): { execSec: number; pauses: number } {
-  let timestamps: number[] = [];
 
-  if (solveHardwarePackets.length >= 2) {
-    try {
-      const fitted = cubeTimestampLinearFit(solveHardwarePackets);
-      const valid = fitted
-        .map((m) => m.localTimestamp)
-        .filter((t): t is number => typeof t === 'number' && Number.isFinite(t));
-      if (valid.length >= 2) timestamps = valid;
-    } catch {
-      timestamps = [];
-    }
-  }
-  if (timestamps.length < 2) timestamps = solveLocalTimestamps;
-
-  let pauses = 0;
-  for (let i = 1; i < timestamps.length; i++) {
-    if (timestamps[i] - timestamps[i - 1] > 300) pauses++;
-  }
-  if (timestamps.length >= 2) {
-    const fittedSec = (timestamps[timestamps.length - 1] - timestamps[0]) / 1000;
-    if (fittedSec > 0.04 && fittedSec < 600 && Math.abs(fittedSec - fallbackExecSec) <= 1.5) {
-      return { execSec: fittedSec, pauses };
-    }
-  }
-  return { execSec: fallbackExecSec, pauses };
-}
 
 function recordAndCelebrate(record: SolveRecord) {
   const prevBest = computeModeKPIs(history, record.mode).best;
@@ -1708,10 +1774,15 @@ function releaseManualHold() {
     return;
   }
   if (manualArmed) {
+    cancelAnimationFrame(rafId);
     manualArmed = false;
     firstMoveAt = performance.now();
+    const preSec = (firstMoveAt - readyAt) / 1000;
+    if (wcaInspection) mRecog.textContent = `${preSec.toFixed(2)}s`;
     setPhase('SOLVING');
-    liveAlgEl.textContent = 'Timing... tap pad or press any key to stop.';
+    liveAlgEl.textContent = blindExecute
+      ? 'Blind Execute active — trust your inspection plan...'
+      : 'Timing... tap pad or press any key to stop.';
     tickTimer();
   }
 }
@@ -1823,11 +1894,12 @@ function handleMove(displayMove: string, hardwareMove: string, rawPacket?: MoveP
 
   if (phase === 'SOLVING') {
     solveMoves = pushCompressedMove(solveMoves, displayMove);
-    solveLocalTimestamps.push(now);
-    if (rawPacket) solveHardwarePackets.push(rawPacket);
+    solveTurnSamples.push({ displayMove, localTs: now, packet: rawPacket });
 
     mMoves.textContent = String(solveMoves.length);
-    liveAlgEl.textContent = solveMoves.join(' ');
+    liveAlgEl.textContent = blindExecute
+      ? 'Blind Execute active — trust your inspection plan...'
+      : solveMoves.join(' ');
 
     const isCrossLike = mode === 'cross' || mode === 'xcross';
     const candidates = getOrientedFacelets(hardwareFacelets, orientation, isCrossLike ? colorNeutral : true);
@@ -1837,17 +1909,38 @@ function handleMove(displayMove: string, hardwareMove: string, rawPacket?: MoveP
       cancelAnimationFrame(rafId);
       const preSec = (firstMoveAt - readyAt) / 1000;
       const fallbackExec = (now - firstMoveAt) / 1000;
-      const { execSec, pauses } = computePrecisionMetrics(fallbackExec);
+      const tel = computeSolveTelemetry(
+        solveTurnSamples,
+        fallbackExec,
+        metronomeEnabled ? metronomeBpm : undefined
+      );
+      const execSec = tel.execSec;
       const tps = execSec > 0 ? solveMoves.length / execSec : 0;
       const activeDepth = getActiveDepth();
+      const inspPenalty: '+2' | 'DNF' | undefined = wcaInspection
+        ? preSec >= 17
+          ? 'DNF'
+          : preSec >= 15
+          ? '+2'
+          : undefined
+        : undefined;
       const headlineSec = isCrossLike ? execSec : preSec + execSec;
 
-      timerDisplay.textContent = execSec.toFixed(2);
+      timerDisplay.textContent = inspPenalty ? `${execSec.toFixed(2)} (${inspPenalty})` : execSec.toFixed(2);
       mExec.textContent = `${execSec.toFixed(2)}s`;
       mTps.textContent = tps.toFixed(2);
+      liveAlgEl.textContent = solveMoves.join(' ');
       setPhase('SOLVED');
       soundFX.playSolved();
       triggerHaptic([18, 35, 32]);
+
+      // Display live Move-by-Move Split Timeline & Regrip Diagnostics
+      const summaryParts = [tel.bottleneckText];
+      if (tel.rhythmScore !== null) summaryParts.unshift(`Rhythm ${tel.rhythmScore}% @ ${metronomeBpm} BPM`);
+      if (inspPenalty) summaryParts.unshift(`WCA ${inspPenalty}`);
+      telemetrySummary.textContent = summaryParts.join(' · ');
+      telemetryTimeline.innerHTML = renderSplitTimelineHTML(tel.splits, false);
+      telemetryCard.classList.remove('hidden');
 
       recordAndCelebrate({
         id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -1860,10 +1953,13 @@ function handleMove(displayMove: string, hardwareMove: string, rawPacket?: MoveP
         headlineSec,
         moves: [...solveMoves],
         tps,
-        pauses,
+        pauses: tel.pauses,
         refAlg: currentHint,
         targetDepth: isCrossLike ? activeDepth : undefined,
         startDisplayFacelets,
+        moveSplits: tel.splits,
+        rhythmScore: tel.rhythmScore,
+        inspPenalty,
       });
 
       if (isCrossLike && solveMoves.length > activeDepth) {
@@ -2430,6 +2526,51 @@ smartSetupToggle.addEventListener('change', () => {
   if (activePage === 'learn') void loadLearnCase();
   else void rechainCurrentTarget();
 });
+
+function setWcaInspection(enabled: boolean) {
+  wcaInspection = enabled;
+  persistSettings();
+  syncProDrillUI();
+  if (phase === 'READY' && enabled) {
+    inspCueStage = 0;
+    tickReady();
+  } else if (!enabled) {
+    timerDisplay.classList.remove('insp-warn', 'insp-danger');
+    if (phase === 'READY') timerDisplay.textContent = '0.00';
+  }
+  showToast(enabled ? 'WCA 15s Inspection ON (8s / 12s cues)' : 'WCA 15s Inspection OFF');
+}
+
+function setBlindExecute(enabled: boolean) {
+  blindExecute = enabled;
+  persistSettings();
+  syncProDrillUI();
+  syncBlindAndMetronome();
+  showToast(enabled ? 'Blind Execute ON — cube hides on first turn' : 'Blind Execute OFF');
+}
+
+function setMetronome(enabled: boolean, bpm = metronomeBpm) {
+  metronomeEnabled = enabled;
+  metronomeBpm = bpm;
+  persistSettings();
+  syncProDrillUI();
+  syncBlindAndMetronome();
+}
+
+wcaQuickBtn.addEventListener('click', () => setWcaInspection(!wcaInspection));
+wcaToggle.addEventListener('change', () => setWcaInspection(wcaToggle.checked));
+
+blindQuickBtn.addEventListener('click', () => setBlindExecute(!blindExecute));
+blindToggle.addEventListener('change', () => setBlindExecute(blindToggle.checked));
+
+metroQuickBtn.addEventListener('click', () => {
+  setMetronome(!metronomeEnabled);
+  showToast(metronomeEnabled ? `Metronome ON (${metronomeBpm} BPM)` : 'Metronome OFF');
+});
+metroToggle.addEventListener('change', () => setMetronome(metroToggle.checked));
+
+metroBpmQuick.addEventListener('change', () => setMetronome(metronomeEnabled, Number(metroBpmQuick.value)));
+metroBpmSelect.addEventListener('change', () => setMetronome(metronomeEnabled, Number(metroBpmSelect.value)));
 autoNextToggle.addEventListener('change', () => { autoChain = autoNextToggle.checked; persistSettings(); });
 srsToggle.addEventListener('change', () => { smartSRS = srsToggle.checked; persistSettings(); });
 soundToggle.addEventListener('change', () => { soundFX.enabled = soundToggle.checked; persistSettings(); });

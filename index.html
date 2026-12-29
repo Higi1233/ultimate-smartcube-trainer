@@ -159,6 +159,24 @@
           </div>
         </div>
 
+        <!-- Pro Lookahead & Competition Controls -->
+        <div class="pro-drill-bar" id="pro-drill-bar">
+          <button id="wca-quick-btn" class="ghost sm" title="Enforce WCA 15-second inspection countdown with 8s and 12s audio cues">⏱ 15s WCA</button>
+          <button id="blind-quick-btn" class="ghost sm" title="Mask 3D cube and live moves on your first turn to force 1-look planning">👁 Blind Execute</button>
+          <div class="metro-pill-group">
+            <button id="metro-quick-btn" class="ghost sm" title="Play steady lookahead beat during inspection and execution">♩ Metronome</button>
+            <select id="metro-bpm-quick" class="metro-select" title="Metronome Tempo (BPM / TPS)">
+              <option value="120">120 BPM · 2.0 TPS</option>
+              <option value="150">150 BPM · 2.5 TPS</option>
+              <option value="180" selected>180 BPM · 3.0 TPS</option>
+              <option value="210">210 BPM · 3.5 TPS</option>
+              <option value="240">240 BPM · 4.0 TPS</option>
+              <option value="270">270 BPM · 4.5 TPS</option>
+              <option value="300">300 BPM · 5.0 TPS</option>
+            </select>
+          </div>
+        </div>
+
         <!-- Contextual XCross Options (Only visible in XCross mode) -->
         <div class="context-bar" id="xcross-bar">
           <div class="ctx-group">
@@ -240,6 +258,10 @@
               <div class="cube-viewport" id="cube-viewport">
                 <div id="cube-mount"></div>
                 <div class="cube-shadow"></div>
+                <div class="blind-overlay hidden" id="blind-overlay">
+                  <strong>BLIND EXECUTE</strong>
+                  <span>Trust your inspection plan</span>
+                </div>
               </div>
             </div>
             <div class="timer-panel">
@@ -256,6 +278,15 @@
                 Hold Spacebar or Press & Hold Here to Start
               </button>
             </div>
+          </div>
+
+          <!-- Move-by-Move Execution Telemetry & Regrip Detector -->
+          <div class="telemetry-card hidden" id="telemetry-card">
+            <div class="telemetry-head">
+              <strong>Move-by-Move Split Telemetry</strong>
+              <span class="telemetry-summary" id="telemetry-summary"></span>
+            </div>
+            <div id="telemetry-timeline"></div>
           </div>
 
           <div class="sim-bar hidden" id="sim-drawer">
@@ -576,6 +607,38 @@
                 <button id="backup-export-btn" class="accent sm">Export Backup</button>
                 <button id="backup-import-btn" class="ghost sm">Import Backup</button>
                 <input id="backup-file-input" type="file" accept="application/json,.json" class="hidden" />
+              </div>
+            </div>
+            <div class="setting-row">
+              <div>
+                <strong>WCA 15s Inspection Countdown</strong>
+                <p>8s & 12s audio cues, +2 warning at 15s, DNF warning at 17s</p>
+              </div>
+              <label class="switch"><input type="checkbox" id="wca-toggle" /><span></span></label>
+            </div>
+            <div class="setting-row">
+              <div>
+                <strong>Blind Execute Mode</strong>
+                <p>Blurs the 3D cube and hides live turns once solving starts so you plan ahead</p>
+              </div>
+              <label class="switch"><input type="checkbox" id="blind-toggle" /><span></span></label>
+            </div>
+            <div class="setting-row">
+              <div>
+                <strong>Lookahead Metronome</strong>
+                <p>Steady beat during Ready/Solving with a per-solve Rhythm Score (0–100%)</p>
+              </div>
+              <div class="row-btns">
+                <select id="metro-bpm-select">
+                  <option value="120">120 BPM (2.0 TPS)</option>
+                  <option value="150">150 BPM (2.5 TPS)</option>
+                  <option value="180" selected>180 BPM (3.0 TPS)</option>
+                  <option value="210">210 BPM (3.5 TPS)</option>
+                  <option value="240">240 BPM (4.0 TPS)</option>
+                  <option value="270">270 BPM (4.5 TPS)</option>
+                  <option value="300">300 BPM (5.0 TPS)</option>
+                </select>
+                <label class="switch"><input type="checkbox" id="metro-toggle" /><span></span></label>
               </div>
             </div>
             <div class="setting-row">
