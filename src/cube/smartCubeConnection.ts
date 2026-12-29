@@ -97,12 +97,12 @@ export async function connectSmartCubeAny(
 
   // Request initial state & battery safely (some cube brands do not implement both commands)
   try {
-    await conn.sendCubeCommand({ type: 'REQUEST_FACELETS' });
+    await conn.sendCommand({ type: 'REQUEST_FACELETS' });
   } catch {
     // Ignore unsupported command
   }
   try {
-    await conn.sendCubeCommand({ type: 'REQUEST_BATTERY' });
+    await conn.sendCommand({ type: 'REQUEST_BATTERY' });
   } catch {
     // Ignore unsupported command
   }
@@ -119,7 +119,7 @@ export async function connectSmartCubeAny(
     },
     resetToSolved: async () => {
       try {
-        await conn.sendCubeCommand({ type: 'REQUEST_RESET' });
+        await conn.sendCommand({ type: 'REQUEST_RESET' });
       } catch {
         // Ignore on cubes without hardware reset command
       }
