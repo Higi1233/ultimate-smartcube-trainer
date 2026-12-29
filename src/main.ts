@@ -688,8 +688,20 @@ function tickReady() {
   rafId = requestAnimationFrame(tickReady);
 }
 
+function resetSolveTelemetry() {
+  solveMoves = [];
+  solveHardwarePackets = [];
+  solveLocalTimestamps = [];
+  timerDisplay.textContent = '0.00';
+  mRecog.textContent = '—';
+  mExec.textContent = '—';
+  mMoves.textContent = '0';
+  mTps.textContent = '—';
+}
+
 function enterReadyPhase(message: string) {
   cancelAnimationFrame(rafId);
+  resetSolveTelemetry();
   scrambleQueue = [];
   readyAt = performance.now();
   startDisplayFacelets = getCurrentDisplayFacelets();
@@ -727,7 +739,12 @@ function renderScrambleBar() {
 
 async function rechainCurrentTarget() {
   const token = ++latestChainToken;
+  if (autoNextTimer) {
+    clearTimeout(autoNextTimer);
+    autoNextTimer = null;
+  }
   cancelAnimationFrame(rafId);
+  resetSolveTelemetry();
   cube3d.cancelReplay();
   masteryLocked = false;
   diagnosticCard.classList.add('hidden');
@@ -893,7 +910,9 @@ function computePrecisionMetrics(fallbackExecSec: number): { execSec: number; pa
   }
   if (timestamps.length >= 2) {
     const fittedSec = (timestamps[timestamps.length - 1] - timestamps[0]) / 1000;
-    if (fittedSec > 0.04 && fittedSec < 600) return { execSec: fittedSec, pauses };
+    if (fittedSec > 0.04 && fittedSec < 600 && Math.abs(fittedSec - fallbackExecSec) <= 1.5) {
+      return { execSec: fittedSec, pauses };
+    }
   }
   return { execSec: fallbackExecSec, pauses };
 }
